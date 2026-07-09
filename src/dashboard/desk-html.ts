@@ -138,10 +138,10 @@ pre{margin:0;white-space:pre-wrap;color:var(--muted);font-size:11px;max-height:2
 <main>
   <div class="card" style="margin-bottom:10px;grid-column:span 12"><div class="lbl">Audit strip (KPIs ao vivo · /api/audit · /api/ready)</div><div class="mono" id="audit" style="font-size:11px;color:var(--cyan);word-break:break-all">loading…</div></div>
   <div class="lat">
-    <div class="c"><div class="k">Tick</div><div class="v" id="lTick">${esc(boot.tickMs)}ms</div></div>
-    <div class="c"><div class="k">Gamma</div><div class="v" id="lGamma">${esc(boot.gammaMs)}ms</div></div>
-    <div class="c"><div class="k">Books</div><div class="v" id="lBook">${esc(boot.bookMs)}ms</div></div>
-    <div class="c"><div class="k">Order RTT</div><div class="v" id="lOrd">${esc(boot.orderMs)}ms</div></div>
+    <div class="c"><div class="k">Tick</div><div class="v" id="lTick">—</div></div>
+    <div class="c"><div class="k">Gamma</div><div class="v" id="lGamma">—</div></div>
+    <div class="c"><div class="k">Books</div><div class="v" id="lBook">—</div></div>
+    <div class="c"><div class="k">Order RTT</div><div class="v" id="lOrd">—</div></div>
     <div class="c"><div class="k">Hot loop</div><div class="v" id="lInt">${esc(env.TICK_MS)}ms</div></div>
     <div class="c"><div class="k">Signals/Exec</div><div class="v" id="lSig">—</div></div>
   </div>

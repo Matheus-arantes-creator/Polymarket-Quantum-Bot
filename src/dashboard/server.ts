@@ -40,6 +40,11 @@ export function createDashboard(engine: TradingEngine) {
   });
 
   app.get('/api/audit', (_req, res) => {
+    const r1 = (x: unknown) => {
+      const n = Number(x);
+      return Number.isFinite(n) ? Math.round(n * 10) / 10 : n;
+    };
+
     const snap = engine.snapshot() as Record<string, unknown>;
     const lat = (snap.latency || {}) as Record<string, unknown>;
     const ex = (snap.executor || {}) as Record<string, unknown>;
@@ -68,13 +73,13 @@ export function createDashboard(engine: TradingEngine) {
       liveTrades: trades.filter((x: any) => x && !x.dryRun).length,
       marketsScanned: ((snap.markets as unknown[]) || []).length,
       latency: {
-        hotLoopMs: lat.tickIntervalMs,
-        tickDurationMs: lat.tickMs,
+        hotLoopMs: r1(lat.tickIntervalMs),
+        tickDurationMs: r1(lat.tickMs),
         tickDurationUs: lat.tickUs,
-        gammaMs: lat.gammaMs,
-        bookMs: lat.bookMs,
-        orderRttMs: lat.orderMs,
-        wsAgeMs: lat.wsAgeMs,
+        gammaMs: r1(lat.gammaMs),
+        bookMs: r1(lat.bookMs),
+        orderRttMs: r1(lat.orderMs),
+        wsAgeMs: r1(lat.wsAgeMs),
         bookSource: lat.bookSource,
         wsConnected: lat.wsConnected,
         wsMessages: lat.wsMessages,
