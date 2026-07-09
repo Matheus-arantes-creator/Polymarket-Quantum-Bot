@@ -1,0 +1,35 @@
+name: polymarket-quantum-bot
+services:
+  - name: bot
+    type: web
+    regions:
+      - was
+    instance_types:
+      - type: free
+    ports:
+      - port: 3000
+        protocol: http
+    env:
+      - key: DRY_RUN
+        value: "true"
+      - key: DATA_DIR
+        value: "/tmp/data"
+      - key: PORT
+        value: "3000"
+      - key: ORDER_SIZE_USD
+        value: "5"
+      - key: NODE_ENV
+        value: "production"
+    routes:
+      - path: /
+        port: 3000
+    health_checks:
+      - grace_period: 60s
+        interval: 30s
+        restart_limit: 3
+        timeout: 5s
+        http:
+          path: /health
+          port: 3000
+    docker:
+      dockerfile: Dockerfile
