@@ -9,12 +9,14 @@ services:
     runtime: docker
     plan: free
     region: oregon
-    healthCheckPath: /health
+    healthCheckPath: /healthz
     envVars:
       - key: NODE_ENV
         value: production
+      - key: HOST
+        value: "0.0.0.0"
       - key: PORT
-        value: "3000"
+        value: "10000"
       - key: DATA_DIR
         value: /tmp/data
       - key: DRY_RUN

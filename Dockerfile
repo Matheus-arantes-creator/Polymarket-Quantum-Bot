@@ -16,6 +16,7 @@ RUN npm run build && npm prune --omit=dev
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+ENV HOST=0.0.0.0
 ENV PORT=3000
 ENV DATA_DIR=/data
 ENV DRY_RUN=true

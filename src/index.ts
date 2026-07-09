@@ -19,8 +19,12 @@ async function main() {
   }
 
   const engine = new TradingEngine();
+  // Bind HTTP first so Render health checks / dashboard work even if scanner is slow
   const server = startDashboard(engine, env.PORT);
-  await engine.start();
+  // Don't block process boot forever if market APIs hang
+  void engine.start().catch((e) => {
+    logger.error({ err: String(e) }, 'engine.start failed');
+  });
 
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'Graceful shutdown');
