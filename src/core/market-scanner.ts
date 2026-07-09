@@ -32,6 +32,8 @@ export class MarketScanner {
   lastWsAgeMs = 0;
   bookSource: 'ws' | 'rest' | 'mixed' = 'rest';
   readonly bookWs = new BookWebSocket();
+  onBookKick: (() => void) | null = null;
+  private lastKickAt = 0;
 
   constructor(
     private gammaHost = env.GAMMA_HOST,
@@ -53,8 +55,13 @@ export class MarketScanner {
         this.books.set(tokenId, book);
       }
       this.bookSource = this.bookWs.connected ? 'ws' : 'rest';
-      // push mid into market tokens for strategies reading token.price
       this.patchMarketPrices(tokenId, book);
+      // Debounce kicks ~5ms so bursty WS doesn't stampede
+      const now = Date.now();
+      if (now - this.lastKickAt >= 5) {
+        this.lastKickAt = now;
+        this.onBookKick?.();
+      }
     });
   }
 

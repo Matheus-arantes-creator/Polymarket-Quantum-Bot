@@ -45,6 +45,9 @@ export class TradingEngine {
   public ticks = 0;
   private lastMarkAt = 0;
   private lastTelegramBurst = 0;
+  private wakeResolve: (() => void) | null = null;
+  private tickInFlight = false;
+  public wsKicks = 0;
 
   constructor() {
     this.state = new StateManager();
@@ -63,6 +66,7 @@ export class TradingEngine {
     await this.executor.init();
     this.signalGen.start();
     this.scanner.startWs();
+    this.scanner.onBookKick = () => this.kickFromWs();
     this.strategies = buildStrategies(this.scanner, this.state, this.signalGen);
     this.optimizer = new SelfOptimizer(this.state, this.strategies);
     this.optimizer.start();
@@ -98,9 +102,37 @@ export class TradingEngine {
     log.info('Engine stopped');
   }
 
+  /** Immediate re-evaluate when CLOB WS book moves (event-driven, not only timer). */
+  kickFromWs(): void {
+    this.wsKicks += 1;
+    const r = this.wakeResolve;
+    this.wakeResolve = null;
+    r?.();
+  }
+
+  private waitNext(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        this.wakeResolve = null;
+        clearTimeout(timer);
+        resolve();
+      };
+      this.wakeResolve = finish;
+      const timer = setTimeout(finish, ms);
+    });
+  }
+
   private async loop(): Promise<void> {
     while (this.running) {
       const loopStart = performance.now();
+      if (this.tickInFlight) {
+        await this.waitNext(this.tickMs);
+        continue;
+      }
+      this.tickInFlight = true;
       try {
         await this.tick();
         this.lastError = null;
@@ -108,15 +140,17 @@ export class TradingEngine {
         this.lastError = String(e);
         log.error({ err: this.lastError }, 'tick failed');
         this.state.addAlert('error', `Tick failed: ${this.lastError}`);
-        // don't spam telegram every 50ms
         if (Date.now() - this.lastTelegramBurst > 15_000) {
           this.lastTelegramBurst = Date.now();
           await this.telegram.notify(`⚠️ Tick error: ${this.lastError.slice(0, 400)}`);
         }
+      } finally {
+        this.tickInFlight = false;
       }
       const elapsed = performance.now() - loopStart;
       const wait = Math.max(0, this.tickMs - elapsed);
-      if (wait > 0) await sleep(wait);
+      // Timer OR WS kick — whichever first
+      if (wait > 0) await this.waitNext(wait);
     }
   }
 
@@ -258,6 +292,7 @@ export class TradingEngine {
         bookSource: this.scanner.bookSource,
         wsConnected: this.scanner.bookWs.connected,
         wsMessages: this.scanner.bookWs.messages,
+        wsKicks: this.wsKicks,
       },
       lastSignals: this.lastSignals,
       lastExecuted: this.lastExecuted,

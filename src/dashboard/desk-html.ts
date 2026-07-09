@@ -220,7 +220,7 @@ pre{margin:0;white-space:pre-wrap;color:var(--muted);font-size:11px;max-height:2
       $('lGamma').textContent=(lat.gammaMs||0)+'ms';
       $('lBook').textContent=(lat.bookMs||0)+'ms';
       $('lOrd').textContent=(lat.orderMs||ex.lastOrderLatencyMs||0)+'ms';
-      $('lInt').textContent=(lat.tickIntervalMs||8000)+'ms';
+      $('lInt').textContent=(lat.tickIntervalMs||50)+'ms';
       $('lSig').textContent=String(d.lastSignals||0)+'/'+String(d.lastExecuted||0);
       $('pnl').textContent=money(d.totalPnl);
       $('pnl').className='metric '+(d.totalPnl>=0?'pos':'neg');

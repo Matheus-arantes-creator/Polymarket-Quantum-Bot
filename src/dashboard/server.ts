@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import type { TradingEngine } from '../core/engine.js';
-import { env } from '../config/env.js';
+import { env, liveReadiness } from '../config/env.js';
 import { runtime, type SizeMode } from '../config/runtime.js';
 import { childLogger } from '../utils/logger.js';
 import { deskHtml } from './desk-html.js';
@@ -37,6 +37,19 @@ export function createDashboard(engine: TradingEngine) {
 
   app.get('/api/snapshot', (_req, res) => {
     res.json(engine.snapshot());
+  });
+
+  app.get('/api/ready', (_req, res) => {
+    const r = liveReadiness();
+    const snap = engine.snapshot() as { latency?: Record<string, unknown>; executor?: unknown };
+    res.status(r.canTradeLive ? 200 : 503).json({
+      ...r,
+      ticks: engine.ticks,
+      lastTickAt: engine.lastTickAt,
+      latency: snap.latency,
+      executor: snap.executor,
+      orderSizeUsd: runtime.orderSizeUsd,
+    });
   });
 
   app.post('/api/kill', (req, res) => {
