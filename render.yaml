@@ -1,0 +1,41 @@
+# Render free — no credit card required
+# https://dashboard.render.com → New → Blueprint → this repo
+# Note: free web services sleep after ~15m without HTTP.
+# Keep awake: free UptimeRobot/cron-job.org ping https://YOUR.onrender.com/health every 5 min.
+
+services:
+  - type: web
+    name: polymarket-quantum-bot
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: DATA_DIR
+        value: /tmp/data
+      - key: DRY_RUN
+        value: "true"
+      - key: ORDER_SIZE_USD
+        value: "5"
+      - key: MIN_ORDER_USD
+        value: "1"
+      - key: MAX_ORDER_USD
+        value: "50"
+      - key: SIZE_MODE
+        value: fixed
+      - key: TOTAL_CAPITAL_USD
+        value: "100"
+      - key: LOG_LEVEL
+        value: info
+      - key: ENABLE_WHALE_COPY
+        value: "false"
+      - key: TELEGRAM_ENABLED
+        value: "false"
+      - key: AI_PROVIDER
+        value: "none"
+      - key: KILL_SWITCH
+        value: "false"
