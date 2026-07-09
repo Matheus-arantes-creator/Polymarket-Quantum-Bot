@@ -39,6 +39,66 @@ export function createDashboard(engine: TradingEngine) {
     res.json(engine.snapshot());
   });
 
+  app.get('/api/audit', (_req, res) => {
+    const snap = engine.snapshot() as Record<string, unknown>;
+    const lat = (snap.latency || {}) as Record<string, unknown>;
+    const ex = (snap.executor || {}) as Record<string, unknown>;
+    const ready = liveReadiness();
+    const trades = (snap.trades as unknown[]) || [];
+    const positions = ((snap.positions as Array<{ shares?: number }>) || []).filter((p) => Number(p.shares) > 0);
+    const kpis = {
+      timestamp: new Date().toISOString(),
+      uptimeSec: Math.round(process.uptime()),
+      mode: env.DRY_RUN ? 'PAPER' : 'LIVE',
+      canTradeLive: ready.canTradeLive,
+      blockers: ready.blockers,
+      capitalUsd: snap.totalCapital,
+      orderSizeUsd: runtime.orderSizeUsd,
+      totalPnl: snap.totalPnl,
+      dailyPnl: snap.dailyPnl,
+      ticks: snap.ticks,
+      lastTickAt: snap.lastTickAt,
+      lastTickAgeMs: snap.lastTickAt ? Date.now() - Number(snap.lastTickAt) : null,
+      lastSignals: snap.lastSignals,
+      lastExecuted: snap.lastExecuted,
+      strategiesActive: ((snap.strategies as unknown[]) || []).length,
+      openPositions: positions.length,
+      tradesLogged: trades.length,
+      paperTrades: trades.filter((x: any) => x && x.dryRun).length,
+      liveTrades: trades.filter((x: any) => x && !x.dryRun).length,
+      marketsScanned: ((snap.markets as unknown[]) || []).length,
+      latency: {
+        hotLoopMs: lat.tickIntervalMs,
+        tickDurationMs: lat.tickMs,
+        tickDurationUs: lat.tickUs,
+        gammaMs: lat.gammaMs,
+        bookMs: lat.bookMs,
+        orderRttMs: lat.orderMs,
+        wsAgeMs: lat.wsAgeMs,
+        bookSource: lat.bookSource,
+        wsConnected: lat.wsConnected,
+        wsMessages: lat.wsMessages,
+        wsKicks: lat.wsKicks,
+      },
+      executor: {
+        mode: (ex as any).mode,
+        wallet: (ex as any).wallet,
+        ready: (ex as any).ready,
+        liveInitError: (ex as any).liveInitError,
+      },
+      killSwitch: snap.killSwitch,
+      lastError: snap.lastError,
+      auditUrls: {
+        health: '/healthz',
+        ready: '/api/ready',
+        snapshot: '/api/snapshot',
+        sizing: '/api/sizing',
+        audit: '/api/audit',
+      },
+    };
+    res.json(kpis);
+  });
+
   app.get('/api/ready', (_req, res) => {
     const r = liveReadiness();
     const snap = engine.snapshot() as { latency?: Record<string, unknown>; executor?: unknown };

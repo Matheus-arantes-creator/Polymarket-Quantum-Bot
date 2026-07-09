@@ -136,6 +136,7 @@ pre{margin:0;white-space:pre-wrap;color:var(--muted);font-size:11px;max-height:2
   </div>
 </div>
 <main>
+  <div class="card" style="margin-bottom:10px;grid-column:span 12"><div class="lbl">Audit strip (KPIs ao vivo · /api/audit · /api/ready)</div><div class="mono" id="audit" style="font-size:11px;color:var(--cyan);word-break:break-all">loading…</div></div>
   <div class="lat">
     <div class="c"><div class="k">Tick</div><div class="v" id="lTick">${esc(boot.tickMs)}ms</div></div>
     <div class="c"><div class="k">Gamma</div><div class="v" id="lGamma">${esc(boot.gammaMs)}ms</div></div>
@@ -216,12 +217,36 @@ pre{margin:0;white-space:pre-wrap;color:var(--muted);font-size:11px;max-height:2
       $('sz').textContent='$'+(d.orderSizing&&d.orderSizing.orderSizeUsd!=null?d.orderSizing.orderSizeUsd:'?')+'/ord';
       $('blockers').textContent=ready.canTradeLive?'LIVE READY — ordens reais ativas se DRY_RUN=false'
         :('BLOCKERS: '+((ready.blockers||[]).join(' · ')||'—'));
-      $('lTick').textContent=(lat.tickUs? (lat.tickUs+'µs') : ((lat.tickMs||0)+'ms'));
-      $('lGamma').textContent=(lat.gammaMs||0)+'ms';
-      $('lBook').textContent=(lat.bookMs||0)+'ms';
-      $('lOrd').textContent=(lat.orderMs||ex.lastOrderLatencyMs||0)+'ms';
-      $('lInt').textContent=(lat.tickIntervalMs||50)+'ms';
+      function fmtMs(x){ var n=Number(x||0); if(!isFinite(n)) return '—'; return n<1 ? (n*1000).toFixed(0)+'µs' : n.toFixed(1)+'ms'; }
+      function fmtTick(lat){
+        var us=Number(lat.tickUs||0), ms=Number(lat.tickMs||0);
+        if(us>0 && us<1000) return us+'µs';
+        if(us>=1000) return (us/1000).toFixed(1)+'ms';
+        return fmtMs(ms);
+      }
+      $('lTick').textContent=fmtTick(lat);
+      $('lGamma').textContent=fmtMs(lat.gammaMs);
+      $('lBook').textContent=fmtMs(lat.bookMs);
+      $('lOrd').textContent=fmtMs(lat.orderMs||ex.lastOrderLatencyMs);
+      $('lInt').textContent=fmtMs(lat.tickIntervalMs||50);
+      var src=lat.bookSource||'?';
+      var ws=lat.wsConnected?'ON':'OFF';
       $('lSig').textContent=String(d.lastSignals||0)+'/'+String(d.lastExecuted||0);
+      var audit=$('audit');
+      if(audit){
+        audit.textContent=[
+          'mode='+(d.dryRun?'PAPER':'LIVE'),
+          'books='+src,
+          'ws='+ws,
+          'wsMsg='+(lat.wsMessages||0),
+          'wsKick='+(lat.wsKicks||0),
+          'wsAge='+fmtMs(lat.wsAgeMs),
+          'tick#='+(d.ticks||0),
+          'sig/exec='+(d.lastSignals||0)+'/'+(d.lastExecuted||0),
+          'order$='+((d.orderSizing&&d.orderSizing.orderSizeUsd)||'?'),
+          'canLive='+!!(ready.canTradeLive)
+        ].join(' · ');
+      }
       $('pnl').textContent=money(d.totalPnl);
       $('pnl').className='metric '+(d.totalPnl>=0?'pos':'neg');
       $('dpnl').textContent=money(d.dailyPnl);
