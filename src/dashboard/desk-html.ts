@@ -141,7 +141,7 @@ pre{margin:0;white-space:pre-wrap;color:var(--muted);font-size:11px;max-height:2
     <div class="c"><div class="k">Gamma</div><div class="v" id="lGamma">${esc(boot.gammaMs)}ms</div></div>
     <div class="c"><div class="k">Books</div><div class="v" id="lBook">${esc(boot.bookMs)}ms</div></div>
     <div class="c"><div class="k">Order RTT</div><div class="v" id="lOrd">${esc(boot.orderMs)}ms</div></div>
-    <div class="c"><div class="k">Interval</div><div class="v" id="lInt">${esc(env.TICK_MS)}ms</div></div>
+    <div class="c"><div class="k">Hot loop</div><div class="v" id="lInt">${esc(env.TICK_MS)}ms</div></div>
     <div class="c"><div class="k">Signals/Exec</div><div class="v" id="lSig">—</div></div>
   </div>
   <div class="grid">
@@ -216,7 +216,7 @@ pre{margin:0;white-space:pre-wrap;color:var(--muted);font-size:11px;max-height:2
       $('sz').textContent='$'+(d.orderSizing&&d.orderSizing.orderSizeUsd!=null?d.orderSizing.orderSizeUsd:'?')+'/ord';
       $('blockers').textContent=ready.canTradeLive?'LIVE READY — ordens reais ativas se DRY_RUN=false'
         :('BLOCKERS: '+((ready.blockers||[]).join(' · ')||'—'));
-      $('lTick').textContent=(lat.tickMs||0)+'ms';
+      $('lTick').textContent=(lat.tickUs? (lat.tickUs+'µs') : ((lat.tickMs||0)+'ms'));
       $('lGamma').textContent=(lat.gammaMs||0)+'ms';
       $('lBook').textContent=(lat.bookMs||0)+'ms';
       $('lOrd').textContent=(lat.orderMs||ex.lastOrderLatencyMs||0)+'ms';

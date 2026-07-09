@@ -15,6 +15,12 @@ import { buildStrategies, type BaseStrategy } from '../strategies/index.js';
 
 const log = childLogger('engine');
 
+/**
+ * Dual-loop engine:
+ * - HOT loop (default 50ms): strategies on cached markets + WS books → orders
+ * - Gamma refresh is cached inside scanner (GAMMA_REFRESH_MS)
+ * 8s polling is dead for second-by-second Polymarket microstructure.
+ */
 export class TradingEngine {
   readonly state: StateManager;
   readonly scanner: MarketScanner;
@@ -28,13 +34,17 @@ export class TradingEngine {
 
   private running = false;
   private loopPromise: Promise<void> | null = null;
-  private tickMs = env.TICK_MS || 8_000;
+  /** Hot loop interval — default 50ms, not 8s */
+  private tickMs = env.TICK_MS;
   public lastTickMs = 0;
+  public lastTickUs = 0;
   public lastSignals = 0;
   public lastExecuted = 0;
   public lastTickAt = 0;
   public lastError: string | null = null;
   public ticks = 0;
+  private lastMarkAt = 0;
+  private lastTelegramBurst = 0;
 
   constructor() {
     this.state = new StateManager();
@@ -52,6 +62,7 @@ export class TradingEngine {
 
     await this.executor.init();
     this.signalGen.start();
+    this.scanner.startWs();
     this.strategies = buildStrategies(this.scanner, this.state, this.signalGen);
     this.optimizer = new SelfOptimizer(this.state, this.strategies);
     this.optimizer.start();
@@ -59,20 +70,29 @@ export class TradingEngine {
     this.telegram.setOptimizer(this.optimizer);
     await this.telegram.start();
 
+    // Prime Gamma + REST books once so first hot ticks aren't empty
+    try {
+      const markets = await this.scanner.scanActive(env.MARKET_LIMIT);
+      await this.scanner.hydrateBooks(markets, env.HOT_BOOK_MARKETS);
+    } catch (e) {
+      log.warn({ err: String(e) }, 'prime scan failed — will retry in hot loop');
+    }
+
     await this.telegram.notify(
-      `🚀 Polymarket Quantum Bot started\nDRY_RUN=${env.DRY_RUN}\ncapital=$${env.TOTAL_CAPITAL_USD}\nstrategies=${this.strategies.map((s) => s.id).join(',')}`,
+      `⚡ Quantum HOT loop ${this.tickMs}ms\nDRY_RUN=${env.DRY_RUN} LIVE_ARMED=${env.LIVE_ARMED}\nWS books + Gamma cache ${env.GAMMA_REFRESH_MS}ms`,
     );
 
     this.loopPromise = this.loop();
-    log.info('Engine started');
+    log.info({ tickMs: this.tickMs, gammaRefreshMs: env.GAMMA_REFRESH_MS }, 'Engine HOT started');
   }
 
   async stop(): Promise<void> {
     this.running = false;
     this.signalGen.stop();
+    this.scanner.stopWs();
     this.optimizer?.stop();
     if (this.loopPromise) {
-      await Promise.race([this.loopPromise, sleep(5000)]);
+      await Promise.race([this.loopPromise, sleep(3000)]);
     }
     this.state.close();
     log.info('Engine stopped');
@@ -80,6 +100,7 @@ export class TradingEngine {
 
   private async loop(): Promise<void> {
     while (this.running) {
+      const loopStart = performance.now();
       try {
         await this.tick();
         this.lastError = null;
@@ -87,41 +108,52 @@ export class TradingEngine {
         this.lastError = String(e);
         log.error({ err: this.lastError }, 'tick failed');
         this.state.addAlert('error', `Tick failed: ${this.lastError}`);
-        await this.telegram.notify(`⚠️ Tick error: ${this.lastError.slice(0, 500)}`);
+        // don't spam telegram every 50ms
+        if (Date.now() - this.lastTelegramBurst > 15_000) {
+          this.lastTelegramBurst = Date.now();
+          await this.telegram.notify(`⚠️ Tick error: ${this.lastError.slice(0, 400)}`);
+        }
       }
-      await sleep(this.tickMs);
+      const elapsed = performance.now() - loopStart;
+      const wait = Math.max(0, this.tickMs - elapsed);
+      if (wait > 0) await sleep(wait);
     }
   }
 
   async tick(): Promise<void> {
-    const t0 = Date.now();
+    const t0 = performance.now();
     this.ticks += 1;
-    this.lastTickAt = t0;
+    this.lastTickAt = Date.now();
 
     if (this.risk.isKilled()) {
-      log.warn('Kill switch active — skip trading');
+      if (this.ticks % 100 === 0) log.warn('Kill switch active — skip trading');
       return;
     }
 
-    const markets = await this.scanner.scanActive(60);
-    await this.scanner.hydrateBooks(markets, 18);
+    // Cached Gamma + WS books; REST only for stale tokens
+    const markets = await this.scanner.marketsHot(env.MARKET_LIMIT);
+    await this.scanner.hydrateBooks(markets, env.HOT_BOOK_MARKETS);
 
     const allSignals: Signal[] = [];
-    for (const strat of this.strategies) {
-      if (!strat.getConfig().enabled) continue;
-      try {
-        const sigs = await strat.evaluate(markets);
-        allSignals.push(...sigs);
-      } catch (e) {
-        log.warn({ strategy: strat.id, err: String(e) }, 'strategy evaluate failed');
-      }
-    }
+    // parallel strategy eval
+    const results = await Promise.all(
+      this.strategies.map(async (strat) => {
+        if (!strat.getConfig().enabled) return [] as Signal[];
+        try {
+          return await strat.evaluate(markets);
+        } catch (e) {
+          log.warn({ strategy: strat.id, err: String(e) }, 'strategy evaluate failed');
+          return [] as Signal[];
+        }
+      }),
+    );
+    for (const sigs of results) allSignals.push(...sigs);
 
-    // Sort by edge * confidence
     allSignals.sort((a, b) => b.edge * b.confidence - a.edge * a.confidence);
 
     let executed = 0;
-    for (const signal of allSignals.slice(0, env.MAX_SIGNALS_PER_TICK)) {
+    const maxSig = env.MAX_SIGNALS_PER_TICK;
+    for (const signal of allSignals.slice(0, maxSig)) {
       const strat = this.strategies.find((s) => s.id === signal.strategyId);
       if (!strat) continue;
       const st = strat.getState();
@@ -132,14 +164,10 @@ export class TradingEngine {
       );
 
       const decision = this.risk.evaluate(signal, st, cfg, depth);
-      if (!decision.allowed) {
-        log.debug({ reason: decision.reason, strategy: signal.strategyId }, 'risk reject');
-        continue;
-      }
+      if (!decision.allowed) continue;
 
       const sizeUsd = decision.adjustedSizeUsd ?? signal.sizeUsd;
-      const sizeShares =
-        signal.price > 0 ? sizeUsd / signal.price : signal.sizeShares;
+      const sizeShares = signal.price > 0 ? sizeUsd / signal.price : signal.sizeShares;
 
       const intent: OrderIntent = {
         ...signal,
@@ -159,36 +187,47 @@ export class TradingEngine {
         this.state.saveStrategyState(st);
         executed += 1;
 
-        if (executed <= 5) {
-          await this.telegram.notify(
-            `${fill.dryRun ? '📄 PAPER' : '💰 LIVE'} ${fill.side} ${fill.size.toFixed(2)}@${fill.price.toFixed(3)}\n${signal.reason.slice(0, 200)}`,
+        if (executed <= 3 && Date.now() - this.lastTelegramBurst > 2000) {
+          this.lastTelegramBurst = Date.now();
+          void this.telegram.notify(
+            `${fill.dryRun ? '📄' : '💰'} ${fill.side} ${fill.size.toFixed(2)}@${fill.price.toFixed(3)} ${signal.strategyId}`,
           );
         }
       }
 
-      // polite pacing
-      await sleep(150);
+      if (env.ORDER_PACING_MS > 0) await sleep(env.ORDER_PACING_MS);
     }
 
-    this.positions.markUnrealized();
-    this.positions.findMergeOpportunities();
+    // mark positions less often (hot loop is 50ms)
+    if (Date.now() - this.lastMarkAt > 2000) {
+      this.lastMarkAt = Date.now();
+      this.positions.markUnrealized();
+      this.positions.findMergeOpportunities();
+    }
 
-    this.lastTickMs = Date.now() - t0;
+    const elapsedMs = performance.now() - t0;
+    this.lastTickMs = elapsedMs;
+    this.lastTickUs = Math.round(elapsedMs * 1000);
     this.lastSignals = allSignals.length;
     this.lastExecuted = executed;
-    log.info(
-      {
-        tick: this.ticks,
-        markets: markets.length,
-        signals: allSignals.length,
-        executed,
-        tickMs: this.lastTickMs,
-        gammaMs: this.scanner.lastGammaMs,
-        bookMs: this.scanner.lastBookMs,
-        dryRun: env.DRY_RUN,
-      },
-      'tick complete',
-    );
+
+    if (this.ticks % 40 === 0 || executed > 0) {
+      log.info(
+        {
+          tick: this.ticks,
+          markets: markets.length,
+          signals: allSignals.length,
+          executed,
+          tickUs: this.lastTickUs,
+          gammaMs: Number(this.scanner.lastGammaMs.toFixed?.(1) ?? this.scanner.lastGammaMs),
+          bookMs: Number(this.scanner.lastBookMs.toFixed?.(1) ?? this.scanner.lastBookMs),
+          wsAge: this.scanner.lastWsAgeMs,
+          books: this.scanner.bookSource,
+          dryRun: env.DRY_RUN,
+        },
+        'hot tick',
+      );
+    }
   }
 
   snapshot() {
@@ -200,19 +239,25 @@ export class TradingEngine {
     const review = this.state.getLatestAiReview();
     const totalPnl = states.reduce((a, s) => a + s.realizedPnl + s.unrealizedPnl, 0);
     const dailyPnl = states.reduce((a, s) => a + s.dailyPnl, 0);
+    const ex = this.executor.getStatus();
 
     return {
       dryRun: env.DRY_RUN,
       killSwitch: this.risk.isKilled(),
       totalCapital: env.TOTAL_CAPITAL_USD,
       orderSizing: runtime.snapshot(),
-      executor: this.executor.getStatus(),
+      executor: ex,
       latency: {
         tickMs: this.lastTickMs,
+        tickUs: this.lastTickUs,
         gammaMs: this.scanner.lastGammaMs,
         bookMs: this.scanner.lastBookMs,
-        orderMs: this.executor.getStatus().lastOrderLatencyMs,
+        orderMs: ex.lastOrderLatencyMs,
         tickIntervalMs: this.tickMs,
+        wsAgeMs: this.scanner.lastWsAgeMs,
+        bookSource: this.scanner.bookSource,
+        wsConnected: this.scanner.bookWs.connected,
+        wsMessages: this.scanner.bookWs.messages,
       },
       lastSignals: this.lastSignals,
       lastExecuted: this.lastExecuted,

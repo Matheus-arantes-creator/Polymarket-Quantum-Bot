@@ -2,7 +2,7 @@
 
 ## Como o bot funciona (ao vivo)
 
-1. **Tick** a cada `TICK_MS` (default 8s)
+1. **HOT loop** a cada `TICK_MS` (default **50ms**) com books via **WebSocket CLOB**; Gamma só a cada `GAMMA_REFRESH_MS` (15s)
 2. **Gamma API** → top mercados ativos por volume (`/markets?active=true&closed=false&order=volume`)
 3. **CLOB books** → top N tokens (`/book?token_id=…`)
 4. Cada strategy gera **signals** com edge + confidence

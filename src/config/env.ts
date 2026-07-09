@@ -79,8 +79,15 @@ const EnvSchema = z.object({
   MIN_BOOK_DEPTH_USD: num(20),
   COMPOUND_PROFIT_TARGET_PCT: num(20),
   COMPOUND_SIZE_STEP_PCT: num(10),
-  TICK_MS: num(8_000),
-  MAX_SIGNALS_PER_TICK: num(12),
+  TICK_MS: num(50), // HOT loop target interval (ms) — was 8000, unusable for live
+  GAMMA_REFRESH_MS: num(15_000), // universe refresh (discovery, not books)
+  BOOK_FRESH_MS: num(400), // REST re-fetch if book older than this
+  WS_MAX_ASSETS: num(60),
+  REST_BOOK_CONCURRENCY: num(12),
+  HOT_BOOK_MARKETS: num(20),
+  MARKET_LIMIT: num(50),
+  ORDER_PACING_MS: num(0), // no artificial delay between posts
+  MAX_SIGNALS_PER_TICK: num(8),
 
   ENABLE_ARBITRAGE: bool(true),
   ENABLE_DUMP_HEDGE: bool(true),
