@@ -22,6 +22,8 @@ export class MarketScanner {
   private cache = new Map<string, Market>();
   private books = new Map<string, OrderBook>();
   private lastScan = 0;
+  lastGammaMs = 0;
+  lastBookMs = 0;
 
   constructor(
     private gammaHost = env.GAMMA_HOST,
@@ -29,7 +31,7 @@ export class MarketScanner {
   ) {}
 
   getMarkets(): Market[] {
-    return [...this.cache.values()];
+    return Array.from(this.cache.values());
   }
 
   getMarket(id: string): Market | undefined {
@@ -41,6 +43,7 @@ export class MarketScanner {
   }
 
   async scanActive(limit = 80): Promise<Market[]> {
+    const t0 = Date.now();
     const url = `${this.gammaHost}/markets?limit=${limit}&active=true&closed=false&order=volume&ascending=false`;
     let res: Response;
     try {
@@ -98,7 +101,8 @@ export class MarketScanner {
     }
 
     this.lastScan = Date.now();
-    log.info({ count: markets.length }, 'Scanned markets');
+    this.lastGammaMs = this.lastScan - t0;
+    log.info({ count: markets.length, gammaMs: this.lastGammaMs }, 'Scanned markets');
     return markets;
   }
 
@@ -182,6 +186,7 @@ export class MarketScanner {
   }
 
   async hydrateBooks(markets: Market[], max = 20): Promise<void> {
+    const t0 = Date.now();
     const slice = markets.slice(0, max);
     await Promise.all(
       slice.flatMap((m) =>
@@ -194,6 +199,7 @@ export class MarketScanner {
         }),
       ),
     );
+    this.lastBookMs = Date.now() - t0;
   }
 
   /** Filter short-horizon crypto-ish markets for dump-hedge */

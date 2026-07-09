@@ -1,8 +1,10 @@
 import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
-import path from 'node:path';
+import * as path from 'node:path';
+import { applyEnvAliases } from './env-aliases.js';
 
 loadDotenv();
+applyEnvAliases();
 
 const bool = (def: boolean) =>
   z
@@ -25,21 +27,24 @@ const num = (def: number) =>
 
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  HOST: z.string().default('0.0.0.0'),
   PORT: num(3000),
   DATA_DIR: z.string().default('/data'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 
-  // Trading mode
+  // Trading mode — LIVE requires DRY_RUN=false + LIVE_ARMED=true + PRIVATE_KEY
   DRY_RUN: bool(true),
+  LIVE_ARMED: bool(false),
   KILL_SWITCH: bool(false),
+  ODYSSEUS_MODE: z.string().optional().default(''),
   PAPER_SLIPPAGE_BPS: num(15),
   PAPER_FILL_RATIO: num(0.85),
 
-  // Polymarket / chain
+  // Polymarket / chain (official CLOB v2)
   PRIVATE_KEY: z.string().optional().default(''),
   PROXY_WALLET: z.string().optional().default(''),
   FUNDER_ADDRESS: z.string().optional().default(''),
-  SIGNATURE_TYPE: num(0),
+  SIGNATURE_TYPE: num(1), // 0=EOA 1=POLY_PROXY 2=GNOSIS_SAFE (Odysseus uses 1)
   CHAIN_ID: num(137),
   CLOB_HOST: z.string().default('https://clob.polymarket.com'),
   GAMMA_HOST: z.string().default('https://gamma-api.polymarket.com'),
@@ -50,14 +55,16 @@ const EnvSchema = z.object({
   CLOB_API_KEY: z.string().optional().default(''),
   CLOB_API_SECRET: z.string().optional().default(''),
   CLOB_API_PASSPHRASE: z.string().optional().default(''),
+  BUILDER_CODE: z.string().optional().default(''),
+  BUILDER_API_KEY: z.string().optional().default(''),
+  BUILDER_SECRET: z.string().optional().default(''),
+  BUILDER_PASSPHRASE: z.string().optional().default(''),
 
-  // Capital & risk
+  // Capital & risk — small capital defaults, override for scale
   TOTAL_CAPITAL_USD: num(100),
-  // YOU choose: USD notional per Polymarket order (paper or live)
   ORDER_SIZE_USD: num(5),
   MIN_ORDER_USD: num(1),
-  MAX_ORDER_USD: num(50),
-  // fixed = always ORDER_SIZE_USD; kelly = Kelly then clamp to ORDER_SIZE_USD
+  MAX_ORDER_USD: num(25),
   SIZE_MODE: z
     .string()
     .optional()
@@ -72,6 +79,8 @@ const EnvSchema = z.object({
   MIN_BOOK_DEPTH_USD: num(20),
   COMPOUND_PROFIT_TARGET_PCT: num(20),
   COMPOUND_SIZE_STEP_PCT: num(10),
+  TICK_MS: num(8_000),
+  MAX_SIGNALS_PER_TICK: num(12),
 
   ENABLE_ARBITRAGE: bool(true),
   ENABLE_DUMP_HEDGE: bool(true),
@@ -143,12 +152,50 @@ export const env: Env & { DATA_DIR: string } = {
   DATA_DIR: resolveDataDir(base.DATA_DIR),
 };
 
+/** True only when intentionally armed for real CLOB orders */
 export function isLiveTrading(): boolean {
-  return !env.DRY_RUN && !env.KILL_SWITCH && Boolean(env.PRIVATE_KEY);
+  return (
+    !env.DRY_RUN &&
+    env.LIVE_ARMED &&
+    !env.KILL_SWITCH &&
+    Boolean(env.PRIVATE_KEY && env.PRIVATE_KEY.length > 20)
+  );
+}
+
+export function hasWalletCreds(): boolean {
+  return Boolean(env.PRIVATE_KEY && env.PRIVATE_KEY.length > 20);
 }
 
 export function whaleAddressList(): string[] {
   return env.WHALE_ADDRESSES.split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
+}
+
+export function liveReadiness(): {
+  canTradeLive: boolean;
+  dryRun: boolean;
+  liveArmed: boolean;
+  hasKey: boolean;
+  hasFunder: boolean;
+  signatureType: number;
+  blockers: string[];
+} {
+  const blockers: string[] = [];
+  if (env.DRY_RUN) blockers.push('DRY_RUN=true');
+  if (!env.LIVE_ARMED) blockers.push('LIVE_ARMED=false');
+  if (env.KILL_SWITCH) blockers.push('KILL_SWITCH=true');
+  if (!hasWalletCreds()) blockers.push('PRIVATE_KEY missing');
+  if (env.SIGNATURE_TYPE === 1 && !env.FUNDER_ADDRESS && !env.PROXY_WALLET) {
+    blockers.push('PROXY/FUNDER required for SIGNATURE_TYPE=1 (Polymarket proxy)');
+  }
+  return {
+    canTradeLive: blockers.length === 0,
+    dryRun: env.DRY_RUN,
+    liveArmed: env.LIVE_ARMED,
+    hasKey: hasWalletCreds(),
+    hasFunder: Boolean(env.FUNDER_ADDRESS || env.PROXY_WALLET),
+    signatureType: env.SIGNATURE_TYPE,
+    blockers,
+  };
 }

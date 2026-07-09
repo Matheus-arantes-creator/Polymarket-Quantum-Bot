@@ -1,60 +1,147 @@
-import { env, isLiveTrading } from '../config/env.js';
+import { createWalletClient, http } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import { polygon } from 'viem/chains';
+import { env, isLiveTrading, liveReadiness } from '../config/env.js';
 import { childLogger } from '../utils/logger.js';
 import { id, n, roundToTick } from '../utils/math.js';
-import type { Fill, OrderIntent, Side } from '../types/index.js';
+import type { Fill, OrderIntent, Side as BotSide } from '../types/index.js';
 import type { StateManager } from './state.js';
 import type { MarketScanner } from './market-scanner.js';
 
 const log = childLogger('executor');
 
+type ClobMod = typeof import('@polymarket/clob-client-v2');
+
 /**
- * Order executor with robust DRY_RUN paper fills.
- * Live path uses @polymarket/clob-client-v2 when credentials are present.
- * Official clob-client is archived; v2 + viem is the current path.
- * Polymarket also recommends ts-sdk for brand-new projects — swap adapter if needed.
+ * Order executor — Polymarket CLOB v2 (official path).
+ * Paper: realistic book-aware fills.
+ * Live: viem signer + L2 API creds + createAndPostOrder / createAndPostMarketOrder.
+ * Docs: https://github.com/Polymarket/clob-client-v2
  */
 export class OrderExecutor {
-  private clob: unknown | null = null;
+  private client: InstanceType<ClobMod['ClobClient']> | null = null;
+  private mod: ClobMod | null = null;
   private ready = false;
+  private walletAddress: string | null = null;
+  private lastOrderLatencyMs = 0;
+  private liveInitError: string | null = null;
 
   constructor(
     private state: StateManager,
     private scanner: MarketScanner,
   ) {}
 
+  getStatus() {
+    const r = liveReadiness();
+    return {
+      ready: this.ready,
+      mode: isLiveTrading() && this.client ? 'LIVE' : 'PAPER',
+      wallet: this.walletAddress,
+      lastOrderLatencyMs: this.lastOrderLatencyMs,
+      liveInitError: this.liveInitError,
+      readiness: r,
+    };
+  }
+
   async init(): Promise<void> {
+    this.liveInitError = null;
     if (!isLiveTrading()) {
-      log.info('Executor in DRY_RUN / paper mode — no live CLOB client');
+      log.info({ readiness: liveReadiness() }, 'Executor PAPER — set DRY_RUN=false LIVE_ARMED=true + key for live');
       this.ready = true;
       return;
     }
+
     try {
-      // Dynamic import — API surface may vary slightly by package version
-      const mod = (await import('@polymarket/clob-client-v2')) as unknown as {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        ClobClient: new (opts: any) => unknown;
-        Chain?: { POLYGON?: number };
-      };
-      const chainId = env.CHAIN_ID || mod.Chain?.POLYGON || 137;
-      this.clob = new mod.ClobClient({
-        host: env.CLOB_HOST,
-        chain: chainId,
-        creds: env.CLOB_API_KEY
+      this.mod = await import('@polymarket/clob-client-v2');
+      const { ClobClient, Chain, Side, OrderType, SignatureTypeV2 } = this.mod;
+
+      const pk = env.PRIVATE_KEY.startsWith('0x') ? env.PRIVATE_KEY : `0x${env.PRIVATE_KEY}`;
+      const account = privateKeyToAccount(pk as `0x${string}`);
+      this.walletAddress = account.address;
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const walletClient: any = createWalletClient({
+        account,
+        chain: polygon,
+        transport: http(env.RPC_URL),
+      });
+
+      const chain = env.CHAIN_ID === 80002 ? Chain.AMOY : Chain.POLYGON;
+      const funder = env.FUNDER_ADDRESS || env.PROXY_WALLET || undefined;
+      const signatureType =
+        env.SIGNATURE_TYPE === 2
+          ? SignatureTypeV2.POLY_GNOSIS_SAFE
+          : env.SIGNATURE_TYPE === 1
+            ? SignatureTypeV2.POLY_PROXY
+            : SignatureTypeV2.EOA;
+
+      const builderConfig = env.BUILDER_CODE
+        ? { builderCode: env.BUILDER_CODE.startsWith('0x') ? env.BUILDER_CODE : env.BUILDER_CODE }
+        : undefined;
+
+      // L1 client to derive L2 API keys if not provided
+      let creds =
+        env.CLOB_API_KEY && env.CLOB_API_SECRET && env.CLOB_API_PASSPHRASE
           ? {
               key: env.CLOB_API_KEY,
               secret: env.CLOB_API_SECRET,
               passphrase: env.CLOB_API_PASSPHRASE,
             }
-          : undefined,
-        signatureType: env.SIGNATURE_TYPE,
-        funderAddress: env.FUNDER_ADDRESS || env.PROXY_WALLET || undefined,
+          : undefined;
+
+      const l1 = new ClobClient({
+        host: env.CLOB_HOST,
+        chain,
+        signer: walletClient,
+        signatureType,
+        funderAddress: funder,
+        useServerTime: true,
+        builderConfig,
+        throwOnError: true,
       });
+
+      if (!creds) {
+        log.info('Deriving CLOB L2 API key via createOrDeriveApiKey…');
+        creds = await l1.createOrDeriveApiKey();
+        log.info({ keyPrefix: creds.key?.slice(0, 8) }, 'L2 API key ready');
+      }
+
+      this.client = new ClobClient({
+        host: env.CLOB_HOST,
+        chain,
+        signer: walletClient,
+        creds,
+        signatureType,
+        funderAddress: funder,
+        useServerTime: true,
+        builderConfig,
+        throwOnError: true,
+        retryOnError: true,
+      });
+
+      // Connectivity check
+      await this.client.getOk();
       this.ready = true;
-      log.info('Live CLOB client initialized');
+      // stash enums for order path
+      (this as unknown as { _Side: typeof Side; _OrderType: typeof OrderType })._Side = Side;
+      (this as unknown as { _OrderType: typeof OrderType })._OrderType = OrderType;
+
+      log.info(
+        {
+          wallet: this.walletAddress,
+          funder,
+          signatureType: env.SIGNATURE_TYPE,
+          builder: Boolean(builderConfig),
+        },
+        'LIVE CLOB client ready (Polymarket clob-client-v2)',
+      );
+      this.state.addAlert('info', `LIVE CLOB ready wallet=${this.walletAddress?.slice(0, 10)}…`);
     } catch (e) {
-      log.error({ err: String(e) }, 'Failed to init CLOB client — forcing paper mode behavior');
-      this.clob = null;
-      this.ready = true;
+      this.liveInitError = String(e);
+      this.client = null;
+      this.ready = true; // allow paper fallback only if we re-check isLiveTrading
+      log.error({ err: this.liveInitError }, 'LIVE CLOB init failed — orders will not post');
+      this.state.addAlert('critical', `LIVE init failed: ${this.liveInitError.slice(0, 300)}`);
     }
   }
 
@@ -66,8 +153,13 @@ export class OrderExecutor {
       return null;
     }
 
-    const dry = env.DRY_RUN || !this.clob || !isLiveTrading();
-    if (dry) {
+    const live = isLiveTrading() && this.client != null;
+    if (!live) {
+      if (isLiveTrading() && !this.client) {
+        log.error({ err: this.liveInitError }, 'Wanted LIVE but client down — blocking order (no silent paper)');
+        this.state.addAlert('error', 'LIVE client down — order blocked');
+        return null;
+      }
       return this.paperFill(intent);
     }
     return this.liveFill(intent);
@@ -81,14 +173,7 @@ export class OrderExecutor {
     if (book) {
       if (intent.side === 'BUY' && book.asks[0]) {
         const ask = book.asks[0].price;
-        // limit: only fill if aggressive enough vs book
         if (intent.orderType === 'GTC' && intent.price < ask) {
-          // resting — simulate partial maker fill chance
-          if (Math.random() > 0.35) {
-            log.debug({ clientOrderId: intent.clientOrderId }, 'paper resting unfilled');
-            // still log as zero-size open? return null for unfilled
-            // For strategy feedback we return a tiny maker fill sometimes
-          }
           fillPrice = intent.price;
         } else {
           fillPrice = ask * (1 + slip);
@@ -102,8 +187,7 @@ export class OrderExecutor {
         }
       }
     } else {
-      fillPrice =
-        intent.side === 'BUY' ? intent.price * (1 + slip) : intent.price * (1 - slip);
+      fillPrice = intent.side === 'BUY' ? intent.price * (1 + slip) : intent.price * (1 - slip);
     }
 
     fillPrice = roundToTick(fillPrice, book?.tickSize ?? 0.01);
@@ -145,29 +229,54 @@ export class OrderExecutor {
     });
 
     log.info(
-      {
-        strategy: intent.strategyId,
-        side: intent.side,
-        price: fillPrice,
-        size,
-        edge: intent.edge,
-        reason: intent.reason,
-      },
+      { strategy: intent.strategyId, side: intent.side, price: fillPrice, size, edge: intent.edge },
       'PAPER FILL',
     );
     return fill;
   }
 
   private async liveFill(intent: OrderIntent): Promise<Fill | null> {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const client = this.clob as any;
-      const side = intent.side === 'BUY' ? 'BUY' : 'SELL';
-      const price = roundToTick(intent.price);
-      const size = intent.sizeShares;
+    const client = this.client!;
+    const Side = (this as unknown as { _Side: ClobMod['Side'] })._Side;
+    const OrderType = (this as unknown as { _OrderType: ClobMod['OrderType'] })._OrderType;
+    const t0 = Date.now();
 
-      let resp: unknown;
-      if (typeof client.createAndPostOrder === 'function') {
+    try {
+      const book = this.scanner.getBook(intent.tokenId);
+      const tickSize = String(book?.tickSize ?? 0.01) as '0.1' | '0.01' | '0.001' | '0.0001';
+      const negRisk = Boolean((book as { negRisk?: boolean } | undefined)?.negRisk);
+      const price = roundToTick(intent.price, book?.tickSize ?? 0.01);
+      const size = intent.sizeShares;
+      const side = intent.side === 'BUY' ? Side.BUY : Side.SELL;
+
+      // Prefer maker GTC when strategy says so; aggressive FOK/FAK for arb/dump
+      let orderType = OrderType.GTC;
+      if (intent.orderType === 'FOK') orderType = OrderType.FOK;
+      else if (intent.orderType === 'FAK') orderType = OrderType.FAK;
+      else if (intent.orderType === 'GTD') orderType = OrderType.GTD;
+
+      let resp: {
+        success?: boolean;
+        errorMsg?: string;
+        orderID?: string;
+        status?: string;
+        takingAmount?: string;
+        makingAmount?: string;
+      };
+
+      // Market-style aggressive: use market order helper when FOK/FAK buy with USDC amount
+      if ((orderType === OrderType.FOK || orderType === OrderType.FAK) && intent.side === 'BUY' && !intent.preferMaker) {
+        resp = await client.createAndPostMarketOrder(
+          {
+            tokenID: intent.tokenId,
+            amount: intent.sizeUsd,
+            side,
+            orderType,
+          },
+          { tickSize, negRisk },
+          orderType,
+        );
+      } else {
         resp = await client.createAndPostOrder(
           {
             tokenID: intent.tokenId,
@@ -175,33 +284,33 @@ export class OrderExecutor {
             size,
             side,
           },
-          { tickSize: '0.01', negRisk: false },
-          intent.orderType ?? 'GTC',
+          { tickSize, negRisk },
+          orderType === OrderType.FOK || orderType === OrderType.FAK ? OrderType.GTC : orderType,
+          Boolean(intent.preferMaker), // postOnly when prefer maker
         );
-      } else if (typeof client.postOrder === 'function') {
-        resp = await client.postOrder({
-          tokenID: intent.tokenId,
-          price,
-          size,
-          side,
-        });
-      } else {
-        throw new Error('CLOB client missing order methods — check package version');
       }
 
+      this.lastOrderLatencyMs = Date.now() - t0;
+
+      if (resp && resp.success === false) {
+        throw new Error(resp.errorMsg || 'order rejected by CLOB');
+      }
+
+      const fillPrice = price;
+      const fillSize = size;
       const fill: Fill = {
         id: id('fill'),
         strategyId: intent.strategyId,
         marketId: intent.marketId,
         tokenId: intent.tokenId,
-        side: intent.side as Side,
-        price,
-        size,
+        side: intent.side as BotSide,
+        price: fillPrice,
+        size: fillSize,
         feeUsd: env.GAS_COST_USD_EST,
         dryRun: false,
         ts: Date.now(),
         reason: intent.reason,
-        orderId: String((resp as { orderID?: string })?.orderID ?? intent.clientOrderId),
+        orderId: String(resp?.orderID ?? intent.clientOrderId),
       };
 
       this.state.logFill(fill);
@@ -210,25 +319,41 @@ export class OrderExecutor {
         strategyId: intent.strategyId,
         marketId: intent.marketId,
         side: intent.side,
-        price,
-        size,
+        price: fillPrice,
+        size: fillSize,
         edge: intent.edge,
         reason: intent.reason,
         result: 'open',
         dryRun: false,
         ts: fill.ts,
-        meta: { resp },
+        meta: {
+          resp,
+          latencyMs: this.lastOrderLatencyMs,
+          orderType: intent.orderType,
+          wallet: this.walletAddress,
+        },
       });
-      log.info({ fill, resp }, 'LIVE ORDER POSTED');
+
+      log.info(
+        {
+          orderID: fill.orderId,
+          side: fill.side,
+          price: fill.price,
+          size: fill.size,
+          latencyMs: this.lastOrderLatencyMs,
+          strategy: intent.strategyId,
+        },
+        'LIVE ORDER POSTED',
+      );
       return fill;
     } catch (e) {
-      log.error({ err: String(e), intent }, 'Live order failed');
-      this.state.addAlert('error', `Live order failed: ${String(e)}`);
+      this.lastOrderLatencyMs = Date.now() - t0;
+      log.error({ err: String(e), intent: { ...intent, meta: undefined }, latencyMs: this.lastOrderLatencyMs }, 'Live order failed');
+      this.state.addAlert('error', `Live order failed (${this.lastOrderLatencyMs}ms): ${String(e).slice(0, 200)}`);
       return null;
     }
   }
 
-  /** Estimate shares from USD notional */
   static sharesFromUsd(usd: number, price: number): number {
     if (price <= 0) return 0;
     return n(usd / price);

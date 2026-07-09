@@ -36,6 +36,7 @@ export interface OrderBook {
   tickSize: number;
   minOrderSize: number;
   lastTradePrice?: number;
+  negRisk?: boolean;
   ts: number;
 }
 

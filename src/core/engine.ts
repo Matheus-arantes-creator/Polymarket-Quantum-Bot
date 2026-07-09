@@ -28,7 +28,10 @@ export class TradingEngine {
 
   private running = false;
   private loopPromise: Promise<void> | null = null;
-  private tickMs = 8_000;
+  private tickMs = env.TICK_MS || 8_000;
+  public lastTickMs = 0;
+  public lastSignals = 0;
+  public lastExecuted = 0;
   public lastTickAt = 0;
   public lastError: string | null = null;
   public ticks = 0;
@@ -91,8 +94,9 @@ export class TradingEngine {
   }
 
   async tick(): Promise<void> {
+    const t0 = Date.now();
     this.ticks += 1;
-    this.lastTickAt = Date.now();
+    this.lastTickAt = t0;
 
     if (this.risk.isKilled()) {
       log.warn('Kill switch active — skip trading');
@@ -117,7 +121,7 @@ export class TradingEngine {
     allSignals.sort((a, b) => b.edge * b.confidence - a.edge * a.confidence);
 
     let executed = 0;
-    for (const signal of allSignals.slice(0, 20)) {
+    for (const signal of allSignals.slice(0, env.MAX_SIGNALS_PER_TICK)) {
       const strat = this.strategies.find((s) => s.id === signal.strategyId);
       if (!strat) continue;
       const st = strat.getState();
@@ -169,12 +173,18 @@ export class TradingEngine {
     this.positions.markUnrealized();
     this.positions.findMergeOpportunities();
 
+    this.lastTickMs = Date.now() - t0;
+    this.lastSignals = allSignals.length;
+    this.lastExecuted = executed;
     log.info(
       {
         tick: this.ticks,
         markets: markets.length,
         signals: allSignals.length,
         executed,
+        tickMs: this.lastTickMs,
+        gammaMs: this.scanner.lastGammaMs,
+        bookMs: this.scanner.lastBookMs,
         dryRun: env.DRY_RUN,
       },
       'tick complete',
@@ -196,6 +206,16 @@ export class TradingEngine {
       killSwitch: this.risk.isKilled(),
       totalCapital: env.TOTAL_CAPITAL_USD,
       orderSizing: runtime.snapshot(),
+      executor: this.executor.getStatus(),
+      latency: {
+        tickMs: this.lastTickMs,
+        gammaMs: this.scanner.lastGammaMs,
+        bookMs: this.scanner.lastBookMs,
+        orderMs: this.executor.getStatus().lastOrderLatencyMs,
+        tickIntervalMs: this.tickMs,
+      },
+      lastSignals: this.lastSignals,
+      lastExecuted: this.lastExecuted,
       totalPnl,
       dailyPnl,
       ticks: this.ticks,

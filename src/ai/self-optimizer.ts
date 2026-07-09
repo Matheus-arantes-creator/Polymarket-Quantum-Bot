@@ -1,4 +1,4 @@
-import cron from 'node-cron';
+import * as cron from 'node-cron';
 import { env } from '../config/env.js';
 import { childLogger } from '../utils/logger.js';
 import type { StateManager } from '../core/state.js';
