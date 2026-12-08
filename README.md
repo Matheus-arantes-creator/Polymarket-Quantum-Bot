@@ -6,6 +6,8 @@ Paper-first trading bot for the Polymarket CLOB (v2). It runs several strategies
 
 This is not financial advice. The bot does not promise a profit. Most retail trading loses money. Leave `DRY_RUN=true` until you have checked the behavior yourself.
 
+The markets and Grok replies in `npm run demo` are simulated. They only show how the loop and the calibration table work. They are not a real result.
+
 ## Architecture
 
 The hot loop defaults to 50 ms (`TICK_MS`). A CLOB book update on the WebSocket can wake it sooner. Gamma refreshes on a slower cache (`GAMMA_REFRESH_MS`, 15 s). Full notes: [docs/architecture.md](./docs/architecture.md).
@@ -64,7 +66,7 @@ npm install
 npm run demo
 ```
 
-`npm run demo` runs two ticks of the hot loop in shadow mode, on paper, with markets, books, a geoblock answer, and Grok replies stored in `fixtures/`. It does not read `XAI_API_KEY` and it does not use the network. At the end it prints the calibration table. The fixture sample is small on purpose. The warning in that table is the point: those scores are not a result you can trade on.
+`npm run demo` runs two ticks of the hot loop in shadow mode, on paper, with markets, books, a geoblock answer, and Grok replies stored in `fixtures/`. It does not read `XAI_API_KEY` and it does not use the network. At the end it prints the calibration table. Those markets and Grok replies are simulated, only to show the machinery, and they are not a real result. Two of the four fixture calls are wrong on purpose, so the table is mixed. The sample is small. The warning in that table is the point: those scores are not a result you can trade on.
 
 ```bash
 cp .env.example .env

@@ -13,6 +13,7 @@ test('offline demo refuses any host that is not a fixture', async () => {
 test('demo runs the shadow loop offline and prints calibration', { timeout: 20_000 }, async () => {
   const text = await runDemo();
   assert.match(text, /Sem chave e sem rede/);
+  assert.equal(text.match(/Não são resultado real/g)?.length, 2);
   assert.match(text, /Ordens paper: [1-9]/);
   assert.match(text, /Calibração/);
   assert.match(text, /Brier/);

@@ -186,13 +186,18 @@ export async function runDemo(): Promise<string> {
     });
     if (report.resolvedMarkets < 1) throw new Error('demo calibration resolved no markets');
 
+    const simulated =
+      'Dados e respostas do Grok simulados, só para mostrar o funcionamento. Não são resultado real.';
     return [
       'Demo offline. Modo shadow. Sem chave e sem rede.',
+      simulated,
       `Ticks: ${ticks}`,
       `Ordens paper: ${orders}`,
       `Linhas no shadow: ${shadowLines}`,
       '',
       renderTerminal(report).trimEnd(),
+      '',
+      simulated,
       '',
     ].join('\n');
   } finally {

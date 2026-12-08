@@ -1,30 +1,30 @@
 [
   {
     "question": "Demo market alpha",
-    "probability": 0.72,
-    "confidence": 0.7,
-    "reasoning": "Fixture answer for alpha. No live search.",
+    "probability": 0.22,
+    "confidence": 0.62,
+    "reasoning": "Simulated fixture. This call is wrong on purpose.",
     "sources": ["fixture:101"]
   },
   {
     "question": "Demo market beta",
-    "probability": 0.31,
-    "confidence": 0.66,
-    "reasoning": "Fixture answer for beta. No live search.",
+    "probability": 0.78,
+    "confidence": 0.64,
+    "reasoning": "Simulated fixture. This call is wrong on purpose.",
     "sources": ["fixture:102"]
   },
   {
     "question": "Demo market gamma",
     "probability": 0.64,
     "confidence": 0.68,
-    "reasoning": "Fixture answer for gamma. No live search.",
+    "reasoning": "Simulated fixture. This call is closer than the price.",
     "sources": ["fixture:103"]
   },
   {
     "question": "Demo market delta",
     "probability": 0.28,
     "confidence": 0.64,
-    "reasoning": "Fixture answer for delta. No live search.",
+    "reasoning": "Simulated fixture. This call is only a little closer than the price.",
     "sources": ["fixture:104"]
   }
 ]

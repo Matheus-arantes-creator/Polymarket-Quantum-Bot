@@ -6,6 +6,8 @@ Bot de paper para o CLOB da Polymarket (v2), com várias estratégias num loop c
 
 Isto não é conselho financeiro. O bot não promete lucro. A maior parte do varejo perde dinheiro. Deixe `DRY_RUN=true` até você mesmo conferir o comportamento.
 
+Os mercados e as respostas do Grok no `npm run demo` são simulados. Servem só para mostrar o funcionamento do loop e da tabela. Não são um resultado real.
+
 ## Arquitetura
 
 O loop quente usa 50 ms por padrão (`TICK_MS`). Uma atualização de book no WebSocket do CLOB pode acordá-lo antes. A Gamma atualiza num cache mais lento (`GAMMA_REFRESH_MS`, 15 s). Detalhe em [docs/architecture.md](./docs/architecture.md).
@@ -64,7 +66,7 @@ npm install
 npm run demo
 ```
 
-`npm run demo` roda dois ticks do loop quente em modo shadow, em paper, com mercados, books, uma resposta de geoblock e respostas do Grok gravadas em `fixtures/`. Não lê `XAI_API_KEY` e não usa a rede. No fim mostra a tabela de calibração. A amostra do fixture é pequena de propósito. O aviso dessa tabela é o recado: esses números não servem para operar.
+`npm run demo` roda dois ticks do loop quente em modo shadow, em paper, com mercados, books, uma resposta de geoblock e respostas do Grok gravadas em `fixtures/`. Não lê `XAI_API_KEY` e não usa a rede. No fim mostra a tabela de calibração. Esses mercados e essas respostas do Grok são simulados, só para mostrar o funcionamento, e não são um resultado real. Duas das quatro chamadas do fixture erram de propósito, então a tabela sai misturada. A amostra é pequena. O aviso dessa tabela é o recado: esses números não servem para operar.
 
 ```bash
 cp .env.example .env

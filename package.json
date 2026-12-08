@@ -1,7 +1,11 @@
 {
   "name": "polymarket-quantum-bot",
-  "version": "1.0.0",
-  "description": "Production-grade multi-strategy Polymarket trading platform — small capital, compounding, self-improving",
+  "version": "0.1.0",
+  "description": "Polymarket trading bot with paper mode, a geoblock gate, and an optional Grok probability check. Not financial advice.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Matheus-arantes-creator/Polymarket-Quantum-Bot.git"
+  },
   "type": "module",
   "main": "dist/index.js",
   "engines": {
