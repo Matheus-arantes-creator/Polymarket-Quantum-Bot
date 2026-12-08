@@ -12,6 +12,7 @@ import { TelegramNotifier } from './telegram.js';
 import { SignalGenerator } from '../ai/signal-generator.js';
 import { SelfOptimizer } from '../ai/self-optimizer.js';
 import { ProbabilityEstimator } from '../ai/grok/probability-estimator.js';
+import { GrokGuard } from '../ai/grok/guard.js';
 import { buildStrategies, type BaseStrategy } from '../strategies/index.js';
 
 const log = childLogger('engine');
@@ -31,6 +32,7 @@ export class TradingEngine {
   readonly telegram: TelegramNotifier;
   readonly signalGen: SignalGenerator;
   readonly grokShadow: ProbabilityEstimator;
+  readonly grokGuard: GrokGuard;
   strategies: BaseStrategy[] = [];
   optimizer: SelfOptimizer | null = null;
 
@@ -51,7 +53,7 @@ export class TradingEngine {
   private tickInFlight = false;
   public wsKicks = 0;
 
-  constructor(grokShadow?: ProbabilityEstimator) {
+  constructor(grokShadow?: ProbabilityEstimator, grokGuard?: GrokGuard) {
     this.state = new StateManager();
     this.scanner = new MarketScanner();
     this.risk = new RiskManager();
@@ -60,6 +62,7 @@ export class TradingEngine {
     this.telegram = new TelegramNotifier(this.state, this.risk);
     this.signalGen = new SignalGenerator();
     this.grokShadow = grokShadow ?? ProbabilityEstimator.fromEnv();
+    this.grokGuard = grokGuard ?? GrokGuard.fromEnv(this.grokShadow);
   }
 
   async start(): Promise<void> {
@@ -213,7 +216,27 @@ export class TradingEngine {
         clientOrderId: id('ord'),
       };
 
-      const fill = await this.executor.execute(intent);
+      let liveIntent = intent;
+      if (this.grokGuard.applies()) {
+        try {
+          const market = markets.find((item) => item.id === intent.marketId);
+          if (market) {
+            const decision = await this.grokGuard.review(intent, market);
+            if (decision.action === 'veto' || decision.sizeUsd <= 0) continue;
+            const capped = Math.min(intent.sizeUsd, decision.sizeUsd);
+            liveIntent = {
+              ...intent,
+              sizeUsd: capped,
+              sizeShares: intent.price > 0 ? capped / intent.price : intent.sizeShares,
+              edge: decision.edge < intent.edge ? decision.edge : intent.edge,
+            };
+          }
+        } catch (err) {
+          log.warn({ err: String(err), marketId: intent.marketId }, 'grok guard failed, order unchanged');
+        }
+      }
+
+      const fill = await this.executor.execute(liveIntent);
       if (fill) {
         const token = markets
           .flatMap((m) => m.tokens.map((t) => ({ m, t })))

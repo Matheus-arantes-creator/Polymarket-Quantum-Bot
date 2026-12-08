@@ -61,6 +61,8 @@ export class ProbabilityEstimator {
   private readonly writeLine?: (line: string) => void;
   private readonly attempts: number[] = [];
   private readonly attemptedAt = new Map<string, number>();
+  /** Last consult per market, so veto/ensemble reuse an hour's call instead of failing open. */
+  private readonly consulted = new Map<string, { at: number; estimate: ProbabilityEstimate | null }>();
   private readonly queue: ProbabilityMarket[] = [];
   private readonly queued = new Set<string>();
   private pumping = false;
@@ -98,6 +100,28 @@ export class ProbabilityEstimator {
    */
   estimate(market: ProbabilityMarket): Promise<ProbabilityEstimate | null> {
     return this.client.probabilityEstimate(buildProbabilityPrompt(market), SEARCH_TOOLS);
+  }
+
+  /**
+   * One budgeted estimate for veto/ensemble. Null means "no Grok this time":
+   * disabled, hourly cap, or a failed call. Does not throw.
+   */
+  async consult(market: ProbabilityMarket): Promise<ProbabilityEstimate | null> {
+    if (!this.enabled) return null;
+    const now = this.now();
+    const hit = this.consulted.get(market.marketId);
+    if (hit && now - hit.at < HOUR_MS) return hit.estimate;
+    if (!this.takeBudget(now)) return null;
+    this.attemptedAt.set(market.marketId, now);
+    let estimate: ProbabilityEstimate | null = null;
+    try {
+      estimate = await this.estimate(market);
+    } catch (err) {
+      log.warn({ err: String(err), marketId: market.marketId }, 'grok consult failed');
+      estimate = null;
+    }
+    this.consulted.set(market.marketId, { at: now, estimate });
+    return estimate;
   }
 
   /**
