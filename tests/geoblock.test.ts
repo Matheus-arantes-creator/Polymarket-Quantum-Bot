@@ -30,15 +30,34 @@ function payload(extra: Record<string, unknown>): unknown {
   return { ip: IP, ...extra };
 }
 
-test('default list includes BR and the official blocked and close-only codes', () => {
-  const codes = new Set(DEFAULT_BLOCKED_JURISDICTIONS);
-  for (const code of ['BR', 'US', 'IR', 'CU', 'KP', 'CA-ON', 'UA-43', 'IE', 'JP']) {
-    assert.equal(codes.has(code as (typeof DEFAULT_BLOCKED_JURISDICTIONS)[number]), true, code);
+test('default list keeps API restrictions and drops frontend-only close jurisdictions', () => {
+  const codes = new Set<string>(DEFAULT_BLOCKED_JURISDICTIONS);
+  for (const code of ['BR', 'US', 'IR', 'CU', 'KP', 'CA-ON', 'UA-43', 'SK', 'SI']) {
+    assert.equal(codes.has(code), true, code);
   }
-  assert.equal(codes.has('PT' as (typeof DEFAULT_BLOCKED_JURISDICTIONS)[number]), false);
-  assert.equal(codes.has('CA' as (typeof DEFAULT_BLOCKED_JURISDICTIONS)[number]), false);
-  assert.equal(codes.has('UA' as (typeof DEFAULT_BLOCKED_JURISDICTIONS)[number]), false);
+  for (const code of ['IE', 'JP', 'MT', 'NL', 'KR', 'PT', 'CA', 'UA']) {
+    assert.equal(codes.has(code), false, code);
+  }
   assert.equal(env.BLOCKED_COUNTRIES, DEFAULT_BLOCKED_COUNTRIES);
+});
+
+test('IE is not close-only on the default list, SK is', async () => {
+  const ireland = new Geoblock({
+    blockedCountries: DEFAULT_BLOCKED_JURISDICTIONS,
+    fetchImpl: async () => jsonResponse(payload({ blocked: false, country: 'IE', region: 'D' })),
+    log: () => {},
+  });
+  await ireland.refresh();
+  assert.equal(ireland.allowsNewOrders(), true);
+
+  const slovakia = new Geoblock({
+    blockedCountries: DEFAULT_BLOCKED_JURISDICTIONS,
+    fetchImpl: async () => jsonResponse(payload({ blocked: false, country: 'SK', region: '' })),
+    log: () => {},
+  });
+  await slovakia.refresh();
+  assert.equal(slovakia.allowsNewOrders(), false);
+  assert.match(slovakia.reason(), /SK/);
 });
 
 test('blocked flag, listed country, and listed region block new orders without logging the IP', async () => {

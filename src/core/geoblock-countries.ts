@@ -2,7 +2,10 @@
  * Jurisdictions that must not open new orders.
  * ISO 3166-1 alpha-2 countries and ISO 3166-2 regions from
  * https://docs.polymarket.com/developers/CLOB/geoblock
- * (OFAC block, close-only on frontend and API, close-only on the frontend).
+ * Included: OFAC blocks, and close-only on both the frontend and the API.
+ * Left out on purpose: close-only on the frontend only (IE, JP, MT, NL, KR).
+ * The API is not restricted there, so this list does not block them.
+ * Slovakia (SK) and Slovenia (SI) stay, because the API is close-only for both.
  * Canada and Ukraine are not listed as whole countries. Only the regions below.
  */
 export const DEFAULT_BLOCKED_JURISDICTIONS = [
@@ -23,19 +26,14 @@ export const DEFAULT_BLOCKED_JURISDICTIONS = [
   'ET',
   'FR',
   'GB',
-  'IE',
   'IQ',
   'IR',
   'IT',
-  'JP',
   'KP',
-  'KR',
   'LB',
   'LY',
   'MM',
-  'MT',
   'NI',
-  'NL',
   'NZ',
   'PL',
   'RU',
