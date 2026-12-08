@@ -15,7 +15,7 @@
     "backtest": "tsx src/scripts/backtest.ts",
     "review": "tsx src/scripts/nightly-review.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/math.test.ts tests/grok-client.test.ts",
+    "test": "tsx --test tests/math.test.ts tests/grok-client.test.ts tests/grok-shadow.test.ts",
     "lint": "tsc --noEmit"
   },
   "keywords": [

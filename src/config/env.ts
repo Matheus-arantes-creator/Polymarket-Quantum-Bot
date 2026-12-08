@@ -122,6 +122,7 @@ const EnvSchema = z.object({
   GROK_ENABLED: bool(false),
   GROK_MODE: z.enum(['shadow', 'veto', 'ensemble']).default('shadow'),
   GROK_MODEL: z.string().default('grok-4.7'),
+  GROK_MAX_CALLS_PER_HOUR: num(30),
   AI_BASE_URL: z.string().optional().default(''),
   NIGHTLY_REVIEW_CRON: z.string().default('0 3 * * *'),
   SELF_OPTIMIZE_AUTO_APPLY: bool(false),

@@ -11,6 +11,7 @@ import { PositionManager } from './position-manager.js';
 import { TelegramNotifier } from './telegram.js';
 import { SignalGenerator } from '../ai/signal-generator.js';
 import { SelfOptimizer } from '../ai/self-optimizer.js';
+import { ProbabilityEstimator } from '../ai/grok/probability-estimator.js';
 import { buildStrategies, type BaseStrategy } from '../strategies/index.js';
 
 const log = childLogger('engine');
@@ -29,6 +30,7 @@ export class TradingEngine {
   readonly positions: PositionManager;
   readonly telegram: TelegramNotifier;
   readonly signalGen: SignalGenerator;
+  readonly grokShadow: ProbabilityEstimator;
   strategies: BaseStrategy[] = [];
   optimizer: SelfOptimizer | null = null;
 
@@ -49,7 +51,7 @@ export class TradingEngine {
   private tickInFlight = false;
   public wsKicks = 0;
 
-  constructor() {
+  constructor(grokShadow?: ProbabilityEstimator) {
     this.state = new StateManager();
     this.scanner = new MarketScanner();
     this.risk = new RiskManager();
@@ -57,6 +59,7 @@ export class TradingEngine {
     this.positions = new PositionManager(this.state, this.scanner);
     this.telegram = new TelegramNotifier(this.state, this.risk);
     this.signalGen = new SignalGenerator();
+    this.grokShadow = grokShadow ?? ProbabilityEstimator.fromEnv();
   }
 
   async start(): Promise<void> {
@@ -262,6 +265,9 @@ export class TradingEngine {
         'hot tick',
       );
     }
+
+    // After orders. Shadow only logs. It does not await and does not change intents.
+    this.grokShadow.note(markets, allSignals);
   }
 
   snapshot() {

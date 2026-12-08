@@ -11,6 +11,9 @@ export type GrokMode = 'shadow' | 'veto' | 'ensemble';
 
 export type JsonSchema = Record<string, unknown>;
 
+/** Server-side tools. The API runs them; this client does not loop on tool calls. */
+export type GrokServerTool = { type: 'web_search' | 'x_search' };
+
 export type GrokClientOptions = {
   apiKey: string;
   model: string;
@@ -65,12 +68,16 @@ export class GrokClient {
   }
 
   /** Structured probability. Returns null when GROK_ENABLED is false. */
-  probabilityEstimate(input: string): Promise<ProbabilityEstimate | null> {
+  probabilityEstimate(
+    input: string,
+    tools?: readonly GrokServerTool[],
+  ): Promise<ProbabilityEstimate | null> {
     return this.completeStructured({
       input,
       schemaName: 'ProbabilityEstimate',
       schema: probabilityEstimateJsonSchema as unknown as JsonSchema,
       parse: parseProbabilityEstimate,
+      tools,
     });
   }
 
@@ -83,6 +90,7 @@ export class GrokClient {
     schemaName: string;
     schema: JsonSchema;
     parse: (value: unknown) => T;
+    tools?: readonly GrokServerTool[];
   }): Promise<T | null> {
     if (!this.enabled) return null;
     if (!this.apiKey) throw new Error('XAI_API_KEY missing');
@@ -90,7 +98,7 @@ export class GrokClient {
     let lastError: unknown;
     for (let attempt = 0; attempt <= this.retries; attempt++) {
       try {
-        const text = await this.postOnce(args.input, args.schemaName, args.schema);
+        const text = await this.postOnce(args.input, args.schemaName, args.schema, args.tools);
         return args.parse(JSON.parse(text) as unknown);
       } catch (err) {
         lastError = err;
@@ -102,7 +110,12 @@ export class GrokClient {
     throw lastError;
   }
 
-  private async postOnce(input: string, schemaName: string, schema: JsonSchema): Promise<string> {
+  private async postOnce(
+    input: string,
+    schemaName: string,
+    schema: JsonSchema,
+    tools?: readonly GrokServerTool[],
+  ): Promise<string> {
     const response = await this.fetchImpl(RESPONSES_URL, {
       method: 'POST',
       headers: {
@@ -112,6 +125,7 @@ export class GrokClient {
       body: JSON.stringify({
         model: this.model,
         input,
+        tools: tools && tools.length > 0 ? tools : undefined,
         text: {
           format: {
             type: 'json_schema',
