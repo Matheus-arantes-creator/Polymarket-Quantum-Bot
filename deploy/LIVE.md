@@ -32,7 +32,7 @@
 | Post order CLOB | 150–600ms | 50–250ms |
 | Intervalo tick | 8000ms | 3000–8000ms |
 
-Render free **dorme** → cold start 30–60s. Para lucro sério use always-on (Oracle/Fly/Railway pago) em **US East**.
+Render free **dorme** → cold start 30–60s. Para disponibilidade contínua e menor latência, use always-on (Oracle/Fly/Railway pago) em **US East**.
 
 ## Armar LIVE
 

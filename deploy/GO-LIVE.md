@@ -55,7 +55,7 @@ DATA_DIR=/tmp/data              # Render free; Railway volume: /data
 3. Keep-alive: cron 5 min → `https://polymarket-quantum-bot.onrender.com/healthz`
 4. Abrir desk → deve mostrar blockers ou **LIVE READY**
 
-### Ideal (lucro / latência)
+### Ideal (latência e disponibilidade)
 - VPS/EC2 **eu-west-1** ou **eu-west-2** (perto do CLOB)
 - Docker, a partir da raiz do repositório: `docker build -f deploy/Dockerfile -t quantum-bot . && docker run --env-file .env -p 3000:3000 quantum-bot`
 - Ver `../docs/architecture.md` e `DEPLOY-FREE.md`
@@ -88,7 +88,7 @@ No desk:
 
 - Render Oregon ≠ HFT
 - Rede até CLOB = **ms**, não µs
-- Lucro exige edge + maker + disciplina + host EU
+- Latência até o CLOB, custo do host, disponibilidade e o tamanho da vantagem estimada. Maker e host na Europa entram na latência.
 
 ## 6) Comandos locais
 
