@@ -2,6 +2,7 @@ import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
 import * as path from 'node:path';
 import { applyEnvAliases } from './env-aliases.js';
+import { DEFAULT_BLOCKED_COUNTRIES } from '../core/geoblock-countries.js';
 
 loadDotenv();
 applyEnvAliases();
@@ -48,6 +49,8 @@ const EnvSchema = z.object({
   CHAIN_ID: num(137),
   CLOB_HOST: z.string().default('https://clob.polymarket.com'),
   GAMMA_HOST: z.string().default('https://gamma-api.polymarket.com'),
+  // Close-only jurisdictions. A hit blocks new orders and still allows closes.
+  BLOCKED_COUNTRIES: z.string().default(DEFAULT_BLOCKED_COUNTRIES),
   DATA_HOST: z.string().default('https://data-api.polymarket.com'),
   WS_HOST: z.string().default('wss://ws-subscriptions-clob.polymarket.com/ws/'),
   RPC_URL: z.string().default('https://polygon-rpc.com'),

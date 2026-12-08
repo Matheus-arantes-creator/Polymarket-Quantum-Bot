@@ -7,6 +7,7 @@ import { GrokClient } from '../src/ai/grok/client.ts';
 import { ProbabilityEstimator } from '../src/ai/grok/probability-estimator.ts';
 import { env } from '../src/config/env.ts';
 import { TradingEngine } from '../src/core/engine.ts';
+import { Geoblock } from '../src/core/geoblock.ts';
 import type { BaseStrategy } from '../src/strategies/base.ts';
 import type { Market, OrderIntent, Signal } from '../src/types/index.ts';
 
@@ -223,7 +224,7 @@ test('shadow in the hot loop does not change orders', { timeout: 5_000 }, async 
   const live = signal();
   const before = structuredClone(live);
   const grok = estimator(fetchImpl, { dir });
-  const engine = new TradingEngine(grok);
+  const engine = new TradingEngine(grok, undefined, Geoblock.open());
   engine.scanner.marketsHot = async () => [market()];
   engine.scanner.hydrateBooks = async () => {};
   engine.strategies = [

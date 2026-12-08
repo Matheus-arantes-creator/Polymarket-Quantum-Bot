@@ -13,6 +13,7 @@ import { SignalGenerator } from '../ai/signal-generator.js';
 import { SelfOptimizer } from '../ai/self-optimizer.js';
 import { ProbabilityEstimator } from '../ai/grok/probability-estimator.js';
 import { GrokGuard } from '../ai/grok/guard.js';
+import { Geoblock } from './geoblock.js';
 import { buildStrategies, type BaseStrategy } from '../strategies/index.js';
 
 const log = childLogger('engine');
@@ -33,6 +34,7 @@ export class TradingEngine {
   readonly signalGen: SignalGenerator;
   readonly grokShadow: ProbabilityEstimator;
   readonly grokGuard: GrokGuard;
+  readonly geoblock: Geoblock;
   strategies: BaseStrategy[] = [];
   optimizer: SelfOptimizer | null = null;
 
@@ -53,7 +55,7 @@ export class TradingEngine {
   private tickInFlight = false;
   public wsKicks = 0;
 
-  constructor(grokShadow?: ProbabilityEstimator, grokGuard?: GrokGuard) {
+  constructor(grokShadow?: ProbabilityEstimator, grokGuard?: GrokGuard, geoblock?: Geoblock) {
     this.state = new StateManager();
     this.scanner = new MarketScanner();
     this.risk = new RiskManager();
@@ -63,11 +65,15 @@ export class TradingEngine {
     this.signalGen = new SignalGenerator();
     this.grokShadow = grokShadow ?? ProbabilityEstimator.fromEnv();
     this.grokGuard = grokGuard ?? GrokGuard.fromEnv(this.grokShadow);
+    this.geoblock = geoblock ?? Geoblock.fromEnv();
   }
 
   async start(): Promise<void> {
     if (this.running) return;
     this.running = true;
+
+    this.geoblock.start();
+    await this.geoblock.whenReady();
 
     await this.executor.init();
     this.signalGen.start();
@@ -98,6 +104,7 @@ export class TradingEngine {
 
   async stop(): Promise<void> {
     this.running = false;
+    this.geoblock.stop();
     this.signalGen.stop();
     this.scanner.stopWs();
     this.optimizer?.stop();
@@ -217,6 +224,19 @@ export class TradingEngine {
       };
 
       let liveIntent = intent;
+      if (!this.geoblock.allowsNewOrders()) {
+        const held = this.sharesHeld(intent.strategyId, intent.tokenId);
+        if (intent.side !== 'SELL' || held <= 0) {
+          log.info(
+            { marketId: intent.marketId, side: intent.side, reason: this.geoblock.reason() },
+            'geoblock: ordem nova bloqueada',
+          );
+          continue;
+        }
+        const closeShares = Math.min(intent.sizeShares, held);
+        const closeUsd = intent.price > 0 ? closeShares * intent.price : intent.sizeUsd;
+        liveIntent = { ...intent, sizeShares: closeShares, sizeUsd: closeUsd };
+      }
       if (this.grokGuard.applies()) {
         try {
           const market = markets.find((item) => item.id === intent.marketId);
@@ -291,6 +311,11 @@ export class TradingEngine {
 
     // After orders. Shadow only logs. It does not await and does not change intents.
     this.grokShadow.note(markets, allSignals);
+  }
+
+  private sharesHeld(strategyId: string, tokenId: string): number {
+    const pos = this.state.getPositions(strategyId).find((row) => row.tokenId === tokenId);
+    return pos && pos.shares > 0 ? pos.shares : 0;
   }
 
   snapshot() {

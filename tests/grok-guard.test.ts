@@ -8,6 +8,7 @@ import { GrokGuard, blendYesProbability } from '../src/ai/grok/guard.ts';
 import { ProbabilityEstimator } from '../src/ai/grok/probability-estimator.ts';
 import { env } from '../src/config/env.ts';
 import { TradingEngine } from '../src/core/engine.ts';
+import { Geoblock } from '../src/core/geoblock.ts';
 import type { BaseStrategy } from '../src/strategies/base.ts';
 import type { Market, OrderIntent, Signal } from '../src/types/index.ts';
 
@@ -379,7 +380,7 @@ async function runLoop(opts: {
     maxCallsPerHour: opts.maxCallsPerHour ?? 30,
     dir,
   });
-  const engine = new TradingEngine(estimator, guard);
+  const engine = new TradingEngine(estimator, guard, Geoblock.open());
   const executed: OrderIntent[] = [];
   const snapshot = opts.orders.map((row) => structuredClone(row));
   engine.scanner.marketsHot = async () => opts.markets;
