@@ -25,3 +25,4 @@ data/logs/
 data/tmp/
 data/grok-shadow.jsonl
 data/grok-guard.jsonl
+data/grok-explanations.jsonl

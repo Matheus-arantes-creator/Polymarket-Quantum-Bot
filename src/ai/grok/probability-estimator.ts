@@ -182,6 +182,15 @@ export class ProbabilityEstimator {
     return at !== undefined && now - at < HOUR_MS;
   }
 
+  /**
+   * Takes one slot from the shared hourly cap.
+   * Shadow, veto, ensemble, and the trade explainer all use this counter.
+   */
+  reserveCall(): boolean {
+    if (!this.enabled) return false;
+    return this.takeBudget(this.now());
+  }
+
   private hasBudget(now: number): boolean {
     this.dropOldAttempts(now);
     return this.attempts.length < this.maxCallsPerHour;

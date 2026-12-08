@@ -16,7 +16,7 @@
     "review": "tsx src/scripts/nightly-review.ts",
     "calibrate": "tsx src/scripts/calibrate.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/math.test.ts tests/grok-client.test.ts tests/grok-shadow.test.ts tests/grok-guard.test.ts tests/grok-calibration.test.ts tests/geoblock.test.ts",
+    "test": "tsx --test tests/math.test.ts tests/grok-client.test.ts tests/grok-shadow.test.ts tests/grok-guard.test.ts tests/grok-calibration.test.ts tests/geoblock.test.ts tests/grok-explainer.test.ts",
     "lint": "tsc --noEmit"
   },
   "keywords": [

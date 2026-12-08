@@ -13,6 +13,7 @@ import { SignalGenerator } from '../ai/signal-generator.js';
 import { SelfOptimizer } from '../ai/self-optimizer.js';
 import { ProbabilityEstimator } from '../ai/grok/probability-estimator.js';
 import { GrokGuard } from '../ai/grok/guard.js';
+import { TradeExplainer, type TradeExplanationInput } from '../ai/grok/trade-explainer.js';
 import { Geoblock } from './geoblock.js';
 import { buildStrategies, type BaseStrategy } from '../strategies/index.js';
 
@@ -35,6 +36,7 @@ export class TradingEngine {
   readonly grokShadow: ProbabilityEstimator;
   readonly grokGuard: GrokGuard;
   readonly geoblock: Geoblock;
+  readonly explainer: TradeExplainer;
   strategies: BaseStrategy[] = [];
   optimizer: SelfOptimizer | null = null;
 
@@ -55,7 +57,12 @@ export class TradingEngine {
   private tickInFlight = false;
   public wsKicks = 0;
 
-  constructor(grokShadow?: ProbabilityEstimator, grokGuard?: GrokGuard, geoblock?: Geoblock) {
+  constructor(
+    grokShadow?: ProbabilityEstimator,
+    grokGuard?: GrokGuard,
+    geoblock?: Geoblock,
+    explainer?: TradeExplainer,
+  ) {
     this.state = new StateManager();
     this.scanner = new MarketScanner();
     this.risk = new RiskManager();
@@ -66,6 +73,7 @@ export class TradingEngine {
     this.grokShadow = grokShadow ?? ProbabilityEstimator.fromEnv();
     this.grokGuard = grokGuard ?? GrokGuard.fromEnv(this.grokShadow);
     this.geoblock = geoblock ?? Geoblock.fromEnv();
+    this.explainer = explainer ?? TradeExplainer.fromEnv(this.grokShadow);
   }
 
   async start(): Promise<void> {
@@ -237,27 +245,45 @@ export class TradingEngine {
         const closeUsd = intent.price > 0 ? closeShares * intent.price : intent.sizeUsd;
         liveIntent = { ...intent, sizeShares: closeShares, sizeUsd: closeUsd };
       }
+      let grokFacts: Pick<TradeExplanationInput, 'reason' | 'botProbability' | 'grokProbability'> | null =
+        null;
       if (this.grokGuard.applies()) {
         try {
-          const market = markets.find((item) => item.id === intent.marketId);
+          const market = markets.find((item) => item.id === liveIntent.marketId);
           if (market) {
-            const decision = await this.grokGuard.review(intent, market);
-            if (decision.action === 'veto' || decision.sizeUsd <= 0) continue;
-            const capped = Math.min(intent.sizeUsd, decision.sizeUsd);
+            const decision = await this.grokGuard.review(liveIntent, market);
+            grokFacts = {
+              reason: decision.reason,
+              botProbability: decision.botProbability,
+              grokProbability: decision.grokProbability,
+            };
+            if (decision.action === 'veto' || decision.sizeUsd <= 0) {
+              this.explainer.note(explanationInput(liveIntent, market.question, 'vetoed', grokFacts));
+              continue;
+            }
+            const capped = Math.min(liveIntent.sizeUsd, decision.sizeUsd);
             liveIntent = {
-              ...intent,
+              ...liveIntent,
               sizeUsd: capped,
-              sizeShares: intent.price > 0 ? capped / intent.price : intent.sizeShares,
-              edge: decision.edge < intent.edge ? decision.edge : intent.edge,
+              sizeShares: liveIntent.price > 0 ? capped / liveIntent.price : liveIntent.sizeShares,
+              edge: decision.edge < liveIntent.edge ? decision.edge : liveIntent.edge,
             };
           }
         } catch (err) {
-          log.warn({ err: String(err), marketId: intent.marketId }, 'grok guard failed, order unchanged');
+          log.warn({ err: String(err), marketId: liveIntent.marketId }, 'grok guard failed, order unchanged');
         }
       }
 
       const fill = await this.executor.execute(liveIntent);
       if (fill) {
+        const question = markets.find((item) => item.id === liveIntent.marketId)?.question ?? '';
+        this.explainer.note(
+          explanationInput(liveIntent, question, 'sent', {
+            reason: grokFacts?.reason ?? liveIntent.reason,
+            botProbability: grokFacts?.botProbability ?? null,
+            grokProbability: grokFacts?.grokProbability ?? null,
+          }),
+        );
         const token = markets
           .flatMap((m) => m.tokens.map((t) => ({ m, t })))
           .find((x) => x.t.tokenId === fill.tokenId);
@@ -370,4 +396,23 @@ export class TradingEngine {
       })),
     };
   }
+}
+
+function explanationInput(
+  intent: OrderIntent,
+  question: string,
+  action: TradeExplanationInput['action'],
+  facts: Pick<TradeExplanationInput, 'reason' | 'botProbability' | 'grokProbability'>,
+): TradeExplanationInput {
+  return {
+    marketId: intent.marketId,
+    action,
+    question,
+    side: intent.side,
+    price: intent.price,
+    sizeUsd: intent.sizeUsd,
+    reason: facts.reason,
+    botProbability: facts.botProbability,
+    grokProbability: facts.grokProbability,
+  };
 }
