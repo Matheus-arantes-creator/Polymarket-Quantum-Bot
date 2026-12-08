@@ -1,5 +1,5 @@
 /**
- * Map Odysseus-Tradyn / common Polymarket env names → Quantum bot keys.
+ * Map common Polymarket env names from other bots → Quantum bot keys.
  * Runs before Zod parse. Never logs secret values.
  */
 const ALIASES: Array<[from: string, to: string]> = [
@@ -29,10 +29,6 @@ const ALIASES: Array<[from: string, to: string]> = [
   ['BUILDER_SECRET', 'BUILDER_SECRET'],
   ['BUILDER_PASS_PHRASE', 'BUILDER_PASSPHRASE'],
   ['BUILDER_PASSPHRASE', 'BUILDER_PASSPHRASE'],
-
-  // Odysseus mode REAL → arm live path (still requires DRY_RUN=false for orders)
-  ['ODYSSEUS_MODE', 'ODYSSEUS_MODE'],
-  ['ODYSSEUS_MIN_ORDER_USD', 'MIN_ORDER_USD'],
 ];
 
 export function applyEnvAliases(): void {
@@ -51,8 +47,8 @@ export function applyEnvAliases(): void {
     process.env.FUNDER_ADDRESS = process.env.PROXY_WALLET;
   }
 
-  // REAL mode from Odysseus: prepare for live (explicit DRY_RUN still wins if set)
-  const mode = (process.env.ODYSSEUS_MODE || process.env.TRADING_MODE || '').toUpperCase();
+  // REAL or LIVE: prepare for live (explicit DRY_RUN still wins if set)
+  const mode = (process.env.TRADING_MODE || '').toUpperCase();
   if (mode === 'REAL' || mode === 'LIVE') {
     if (process.env.LIVE_ARMED == null || process.env.LIVE_ARMED === '') {
       process.env.LIVE_ARMED = 'true';

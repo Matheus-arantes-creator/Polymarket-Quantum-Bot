@@ -8,7 +8,7 @@
 - Desk: https://YOUR_HOST/ — mesa com latência / tape / blockers
 - Ready API: `GET /api/ready` → 200 só se LIVE armado e completo
 
-## 1) Envs (copie do Odysseus — nomes aliases OK)
+## 1) Envs (nomes comuns de outros bots Polymarket, aliases OK)
 
 ```bash
 # OBRIGATÓRIO para REAL
@@ -20,7 +20,7 @@ KILL_SWITCH=false
 PRIVATE_KEY=...                 # ou CLOB_PRIVATE_KEY
 FUNDER_ADDRESS=...              # ou POLYMARKET_FUNDER
 PROXY_WALLET=...                # igual funder se conta web Polymarket
-SIGNATURE_TYPE=1                # 1 = POLY_PROXY (Odysseus)
+SIGNATURE_TYPE=1                # 1 = POLY_PROXY (conta web Polymarket)
 
 # L2 CLOB (opcional — se vazio, deriva com createOrDeriveApiKey)
 CLOB_API_KEY=...

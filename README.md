@@ -8,7 +8,7 @@ Bot **multi-estratégia** para Polymarket (CLOB v2), focado em capital pequeno, 
 
 | Doc | Conteúdo |
 |-----|----------|
-| **[GO-LIVE.md](./GO-LIVE.md)** | Checklist REAL USDC + envs Odysseus |
+| **[GO-LIVE.md](./GO-LIVE.md)** | Checklist REAL USDC + nomes comuns de variáveis |
 | **[STACK-PROFIT.md](./STACK-PROFIT.md)** | Stack de latência/lucro (EU VPS, maker, Rust) |
 | **[LIVE.md](./LIVE.md)** | Como o bot opera ao vivo |
 | **[DEPLOY-FREE.md](./DEPLOY-FREE.md)** | Hosts free/trial |
@@ -58,7 +58,7 @@ SIGNATURE_TYPE=1
 ORDER_SIZE_USD=5
 ```
 
-Aliases Odysseus (`CLOB_PRIVATE_KEY`, `POLYMARKET_FUNDER`, `ODYSSEUS_MODE=REAL`, …) são mapeados em `src/config/env-aliases.ts`.
+Nomes comuns de outros bots Polymarket (`CLOB_PRIVATE_KEY`, `POLYMARKET_FUNDER`, …) são mapeados em `src/config/env-aliases.ts`. Modo real: `TRADING_MODE=REAL`.
 
 ## Performance defaults
 

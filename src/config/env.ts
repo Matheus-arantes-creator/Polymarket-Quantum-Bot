@@ -36,7 +36,7 @@ const EnvSchema = z.object({
   DRY_RUN: bool(true),
   LIVE_ARMED: bool(false),
   KILL_SWITCH: bool(false),
-  ODYSSEUS_MODE: z.string().optional().default(''),
+  TRADING_MODE: z.string().optional().default(''),
   PAPER_SLIPPAGE_BPS: num(15),
   PAPER_FILL_RATIO: num(0.85),
 
@@ -44,7 +44,7 @@ const EnvSchema = z.object({
   PRIVATE_KEY: z.string().optional().default(''),
   PROXY_WALLET: z.string().optional().default(''),
   FUNDER_ADDRESS: z.string().optional().default(''),
-  SIGNATURE_TYPE: num(1), // 0=EOA 1=POLY_PROXY 2=GNOSIS_SAFE (Odysseus uses 1)
+  SIGNATURE_TYPE: num(1), // 0=EOA 1=POLY_PROXY 2=GNOSIS_SAFE (web proxy wallet uses 1)
   CHAIN_ID: num(137),
   CLOB_HOST: z.string().default('https://clob.polymarket.com'),
   GAMMA_HOST: z.string().default('https://gamma-api.polymarket.com'),

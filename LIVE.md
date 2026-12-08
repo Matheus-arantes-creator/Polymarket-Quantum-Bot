@@ -34,7 +34,7 @@
 
 Render free **dorme** → cold start 30–60s. Para lucro sério use always-on (Oracle/Fly/Railway pago) em **US East**.
 
-## Armar LIVE (Odysseus envs)
+## Armar LIVE
 
 No Render → Environment (ou Railway service):
 
@@ -42,7 +42,7 @@ No Render → Environment (ou Railway service):
 DRY_RUN=false
 LIVE_ARMED=true
 KILL_SWITCH=false
-PRIVATE_KEY=<mesmo valor de CLOB_PRIVATE_KEY do Odysseus>
+PRIVATE_KEY=<chave da wallet, ou o nome comum CLOB_PRIVATE_KEY>
 # aliases aceitos automaticamente:
 # CLOB_PRIVATE_KEY, POLYMARKET_FUNDER, POLYMARKET_SIGNATURE_TYPE,
 # CLOB_PASS_PHRASE, CLOB_API_KEY, CLOB_API_SECRET, BUILDER_CODE
@@ -57,7 +57,7 @@ TOTAL_CAPITAL_USD=100
 DEFAULT_DAILY_LOSS_LIMIT_USD=10
 ```
 
-O bot aceita nomes Odysseus (`CLOB_PRIVATE_KEY`, `POLYMARKET_FUNDER`, `ODYSSEUS_MODE=REAL`, etc.) via `env-aliases.ts`.
+O bot aceita nomes comuns de variáveis (`CLOB_PRIVATE_KEY`, `POLYMARKET_FUNDER`, etc.) via `env-aliases.ts`. `TRADING_MODE=REAL` arma o caminho live.
 
 ## Segurança
 
