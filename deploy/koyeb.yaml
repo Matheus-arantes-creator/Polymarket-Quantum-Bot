@@ -32,4 +32,4 @@ services:
           path: /health
           port: 3000
     docker:
-      dockerfile: Dockerfile
+      dockerfile: deploy/Dockerfile

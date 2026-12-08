@@ -8,10 +8,10 @@ Bot **multi-estratégia** para Polymarket (CLOB v2), focado em capital pequeno, 
 
 | Doc | Conteúdo |
 |-----|----------|
-| **[GO-LIVE.md](./GO-LIVE.md)** | Checklist REAL USDC + nomes comuns de variáveis |
-| **[STACK-PROFIT.md](./STACK-PROFIT.md)** | Stack de latência/lucro (EU VPS, maker, Rust) |
-| **[LIVE.md](./LIVE.md)** | Como o bot opera ao vivo |
-| **[DEPLOY-FREE.md](./DEPLOY-FREE.md)** | Hosts free/trial |
+| **[deploy/GO-LIVE.md](./deploy/GO-LIVE.md)** | Checklist REAL USDC + nomes comuns de variáveis |
+| **[docs/architecture.md](./docs/architecture.md)** | Arquitetura e estratégias |
+| **[deploy/LIVE.md](./deploy/LIVE.md)** | Como o bot opera ao vivo |
+| **[deploy/DEPLOY-FREE.md](./deploy/DEPLOY-FREE.md)** | Hosts free/trial |
 
 ## Arquitetura
 
@@ -69,14 +69,15 @@ BOOK_FRESH_MS=400
 ORDER_PACING_MS=0
 ```
 
-Latência real do CLOB: **dezenas de ms** em VPS EU — não microssegundos de rede. Ver STACK-PROFIT.md.
+Latência real do CLOB: **dezenas de ms** em VPS na Europa. O desenho do loop está em [docs/architecture.md](./docs/architecture.md).
 
 ## Deploy
 
-- **Dockerfile** multi-stage Node 22
-- **Render**: `render.yaml` (free; precisa keep-alive)
-- **Fly**: `fly.toml` region `iad` (ou mude para `lhr`/`ams` para CLOB EU)
-- **Railway**: `railway.toml` (trial pode bloquear)
+- **Dockerfile** multi-stage Node 22 em `deploy/Dockerfile` (contexto de build: raiz do repo)
+- **Render**: `deploy/render.yaml` (free; precisa keep-alive)
+- **Fly**: `deploy/fly.toml` region `iad` (ou mude para `lhr`/`ams` para CLOB EU)
+- **Railway**: `deploy/railway.toml` (trial pode bloquear)
+- **Koyeb**: `deploy/koyeb.yaml`
 
 ## Segurança
 

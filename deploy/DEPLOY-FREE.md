@@ -19,7 +19,7 @@ Railway trial **expired**. Free PaaS that **sleeps** (Koyeb free, Render free) i
 3. SSH in and run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Matheus-arantes-creator/Polymarket-Quantum-Bot/main/scripts/oracle-cloud-init.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/Matheus-arantes-creator/Polymarket-Quantum-Bot/main/deploy/oracle-cloud-init.sh | sudo bash
 ```
 
 4. Edit secrets:
@@ -40,10 +40,10 @@ sudo systemctl restart quantum-bot
 iwr https://fly.io/install.ps1 -useb | iex
 fly auth login
 cd Polymarket-Quantum-Bot
-fly launch --copy-config --yes
+fly launch . --config deploy/fly.toml --copy-config --yes
 fly volumes create quantum_data --region iad --size 1
 fly secrets set ORDER_SIZE_USD=5 DRY_RUN=true
-fly deploy
+fly deploy . --config deploy/fly.toml
 fly status
 ```
 

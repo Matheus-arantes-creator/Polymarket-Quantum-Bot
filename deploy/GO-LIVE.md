@@ -57,8 +57,8 @@ DATA_DIR=/tmp/data              # Render free; Railway volume: /data
 
 ### Ideal (lucro / latência)
 - VPS/EC2 **eu-west-1** ou **eu-west-2** (perto do CLOB)
-- Docker: `docker build -t quantum-bot . && docker run --env-file .env -p 3000:3000 quantum-bot`
-- Ver `STACK-PROFIT.md` e `DEPLOY-FREE.md`
+- Docker, a partir da raiz do repositório: `docker build -f deploy/Dockerfile -t quantum-bot . && docker run --env-file .env -p 3000:3000 quantum-bot`
+- Ver `../docs/architecture.md` e `DEPLOY-FREE.md`
 
 ## 3) Validação antes de gastar USDC
 

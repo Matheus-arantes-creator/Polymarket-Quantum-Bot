@@ -1,6 +1,8 @@
 # Fly.io — low latency regions (prefer US East near Polymarket infra)
 # Install: powershell -Command "iwr https://fly.io/install.ps1 -useb | iex"
-# Deploy:  fly launch --copy-config --yes && fly deploy
+# dockerfile is relative to this file. Build context is the repo root.
+# From the repository root:
+#   fly deploy . --config deploy/fly.toml
 
 app = "polymarket-quantum-bot"
 primary_region = "iad" # Ashburn VA — good for US East latency

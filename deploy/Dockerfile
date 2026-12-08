@@ -1,5 +1,7 @@
 # syntax=docker/dockerfile:1
-# Multi-stage production image for Railway
+# Multi-stage production image for Railway.
+# Build context is the repository root, not this folder:
+#   docker build -f deploy/Dockerfile -t quantum-bot .
 
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app

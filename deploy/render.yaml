@@ -5,6 +5,8 @@ services:
   - type: web
     name: polymarket-quantum-bot
     runtime: docker
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
     plan: free
     region: oregon
     healthCheckPath: /healthz
