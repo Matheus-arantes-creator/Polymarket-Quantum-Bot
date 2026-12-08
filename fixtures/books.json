@@ -1,0 +1,10 @@
+{
+  "yes-101": { "bids": [{ "price": "0.38", "size": "200" }], "asks": [{ "price": "0.40", "size": "200" }], "tick_size": "0.01", "min_order_size": "1" },
+  "no-101": { "bids": [{ "price": "0.38", "size": "200" }], "asks": [{ "price": "0.40", "size": "200" }], "tick_size": "0.01", "min_order_size": "1" },
+  "yes-102": { "bids": [{ "price": "0.40", "size": "200" }], "asks": [{ "price": "0.42", "size": "200" }], "tick_size": "0.01", "min_order_size": "1" },
+  "no-102": { "bids": [{ "price": "0.40", "size": "200" }], "asks": [{ "price": "0.42", "size": "200" }], "tick_size": "0.01", "min_order_size": "1" },
+  "yes-103": { "bids": [{ "price": "0.39", "size": "200" }], "asks": [{ "price": "0.41", "size": "200" }], "tick_size": "0.01", "min_order_size": "1" },
+  "no-103": { "bids": [{ "price": "0.39", "size": "200" }], "asks": [{ "price": "0.41", "size": "200" }], "tick_size": "0.01", "min_order_size": "1" },
+  "yes-104": { "bids": [{ "price": "0.37", "size": "200" }], "asks": [{ "price": "0.39", "size": "200" }], "tick_size": "0.01", "min_order_size": "1" },
+  "no-104": { "bids": [{ "price": "0.37", "size": "200" }], "asks": [{ "price": "0.39", "size": "200" }], "tick_size": "0.01", "min_order_size": "1" }
+}

@@ -1,0 +1,26 @@
+{
+  "101": {
+    "id": "101",
+    "closed": true,
+    "umaResolutionStatus": "resolved",
+    "outcomePrices": "[\"0.99\", \"0.01\"]"
+  },
+  "102": {
+    "id": "102",
+    "closed": true,
+    "umaResolutionStatus": "resolved",
+    "outcomePrices": "[\"0.01\", \"0.99\"]"
+  },
+  "103": {
+    "id": "103",
+    "closed": true,
+    "umaResolutionStatus": "resolved",
+    "outcomePrices": "[\"0.99\", \"0.01\"]"
+  },
+  "104": {
+    "id": "104",
+    "closed": true,
+    "umaResolutionStatus": "resolved",
+    "outcomePrices": "[\"0.01\", \"0.99\"]"
+  }
+}

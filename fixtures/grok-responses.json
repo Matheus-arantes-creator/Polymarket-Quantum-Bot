@@ -1,0 +1,30 @@
+[
+  {
+    "question": "Demo market alpha",
+    "probability": 0.72,
+    "confidence": 0.7,
+    "reasoning": "Fixture answer for alpha. No live search.",
+    "sources": ["fixture:101"]
+  },
+  {
+    "question": "Demo market beta",
+    "probability": 0.31,
+    "confidence": 0.66,
+    "reasoning": "Fixture answer for beta. No live search.",
+    "sources": ["fixture:102"]
+  },
+  {
+    "question": "Demo market gamma",
+    "probability": 0.64,
+    "confidence": 0.68,
+    "reasoning": "Fixture answer for gamma. No live search.",
+    "sources": ["fixture:103"]
+  },
+  {
+    "question": "Demo market delta",
+    "probability": 0.28,
+    "confidence": 0.64,
+    "reasoning": "Fixture answer for delta. No live search.",
+    "sources": ["fixture:104"]
+  }
+]

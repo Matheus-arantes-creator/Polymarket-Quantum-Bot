@@ -1,0 +1,54 @@
+[
+  {
+    "id": "101",
+    "conditionId": "0xdemo101",
+    "question": "Demo market alpha",
+    "description": "Sample rules for an offline demo. Resolves from the fixture, not from a live event.",
+    "endDate": "2026-12-31T00:00:00Z",
+    "volume": 120,
+    "liquidity": 80,
+    "active": true,
+    "closed": false,
+    "outcomePrices": "[\"0.40\", \"0.40\"]",
+    "clobTokenIds": "[\"yes-101\", \"no-101\"]"
+  },
+  {
+    "id": "102",
+    "conditionId": "0xdemo102",
+    "question": "Demo market beta",
+    "description": "Sample rules for an offline demo. Resolves from the fixture, not from a live event.",
+    "endDate": "2026-12-31T00:00:00Z",
+    "volume": 110,
+    "liquidity": 80,
+    "active": true,
+    "closed": false,
+    "outcomePrices": "[\"0.42\", \"0.42\"]",
+    "clobTokenIds": "[\"yes-102\", \"no-102\"]"
+  },
+  {
+    "id": "103",
+    "conditionId": "0xdemo103",
+    "question": "Demo market gamma",
+    "description": "Sample rules for an offline demo. Resolves from the fixture, not from a live event.",
+    "endDate": "2026-12-31T00:00:00Z",
+    "volume": 130,
+    "liquidity": 80,
+    "active": true,
+    "closed": false,
+    "outcomePrices": "[\"0.41\", \"0.41\"]",
+    "clobTokenIds": "[\"yes-103\", \"no-103\"]"
+  },
+  {
+    "id": "104",
+    "conditionId": "0xdemo104",
+    "question": "Demo market delta",
+    "description": "Sample rules for an offline demo. Resolves from the fixture, not from a live event.",
+    "endDate": "2026-12-31T00:00:00Z",
+    "volume": 140,
+    "liquidity": 80,
+    "active": true,
+    "closed": false,
+    "outcomePrices": "[\"0.39\", \"0.39\"]",
+    "clobTokenIds": "[\"yes-104\", \"no-104\"]"
+  }
+]
