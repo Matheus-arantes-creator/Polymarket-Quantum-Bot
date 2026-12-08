@@ -1,5 +1,6 @@
 import * as cron from 'node-cron';
 import { env } from '../config/env.js';
+import { grokClientFromEnv } from './grok/client.js';
 import { childLogger } from '../utils/logger.js';
 import type { StateManager } from '../core/state.js';
 import type { BaseStrategy } from '../strategies/base.js';
@@ -123,13 +124,13 @@ export class SelfOptimizer {
       }
     }
 
-    // Optional LLM narrative
+    // Optional narrative. GROK_ENABLED=false never reaches the network.
     let llmExtra = '';
-    if (env.AI_PROVIDER !== 'none' && env.AI_API_KEY) {
+    if (env.GROK_ENABLED) {
       try {
         llmExtra = await this.callLlm(lines.join('\n'), suggestions);
       } catch (e) {
-        log.warn({ err: String(e) }, 'LLM review failed — using heuristics only');
+        log.warn({ err: String(e) }, 'Grok review failed, using heuristics only');
       }
     }
 
@@ -166,47 +167,33 @@ export class SelfOptimizer {
   }
 
   private async callLlm(context: string, suggestions: AiReviewResult['suggestions']): Promise<string> {
-    const base =
-      env.AI_BASE_URL ||
-      (env.AI_PROVIDER === 'xai'
-        ? 'https://api.x.ai/v1'
-        : env.AI_PROVIDER === 'openrouter'
-          ? 'https://openrouter.ai/api/v1'
-          : env.AI_PROVIDER === 'anthropic'
-            ? 'https://api.anthropic.com/v1'
-            : 'https://api.openai.com/v1');
-
-    // OpenAI-compatible chat completions path (works for xAI / OpenRouter / OpenAI)
-    if (env.AI_PROVIDER === 'anthropic') {
-      return 'Anthropic path: configure OpenAI-compatible proxy or extend client.';
-    }
-
-    const res = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${env.AI_API_KEY}`,
+    const client = grokClientFromEnv();
+    const summary = await client.completeStructured({
+      input: [
+        'You are a quant risk officer reviewing a Polymarket multi-strategy bot.',
+        'Be concise. Do not invent fills.',
+        `Trade summary:\n${context}`,
+        `Heuristic suggestions:\n${JSON.stringify(suggestions)}`,
+        'Return a short executive review in the summary field.',
+      ].join('\n\n'),
+      schemaName: 'OptimizerReview',
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          summary: { type: 'string', maxLength: 1200 },
+        },
+        required: ['summary'],
       },
-      body: JSON.stringify({
-        model: env.AI_MODEL,
-        temperature: 0.2,
-        messages: [
-          {
-            role: 'system',
-            content:
-              'You are a quant risk officer reviewing a Polymarket multi-strategy bot. Be concise. Focus on positive EV after fees, small-capital safety, and compounding. Do not invent fills.',
-          },
-          {
-            role: 'user',
-            content: `Trade summary:\n${context}\n\nHeuristic suggestions:\n${JSON.stringify(suggestions, null, 2)}\n\nWrite a short executive review (max 250 words) and any extra param ideas.`,
-          },
-        ],
-      }),
+      parse: (value) => {
+        if (!value || typeof value !== 'object') throw new Error('invalid optimizer review');
+        const summary = (value as { summary?: unknown }).summary;
+        if (typeof summary !== 'string' || summary.length === 0) {
+          throw new Error('invalid optimizer review');
+        }
+        return summary;
+      },
     });
-    if (!res.ok) throw new Error(`LLM HTTP ${res.status}`);
-    const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    return data.choices?.[0]?.message?.content ?? '';
+    return summary ?? '';
   }
 }
