@@ -14,8 +14,9 @@
     "bot": "tsx src/index.ts",
     "backtest": "tsx src/scripts/backtest.ts",
     "review": "tsx src/scripts/nightly-review.ts",
+    "calibrate": "tsx src/scripts/calibrate.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/math.test.ts tests/grok-client.test.ts tests/grok-shadow.test.ts tests/grok-guard.test.ts",
+    "test": "tsx --test tests/math.test.ts tests/grok-client.test.ts tests/grok-shadow.test.ts tests/grok-guard.test.ts tests/grok-calibration.test.ts",
     "lint": "tsc --noEmit"
   },
   "keywords": [
