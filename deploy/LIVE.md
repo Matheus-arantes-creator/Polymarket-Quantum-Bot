@@ -24,7 +24,7 @@
 
 ## Latência (expectativa)
 
-| Etapa | Típico (Render Oregon) | Melhor (US-East VPS) |
+| Etapa | Render Oregon (EUA, jurisdição restrita) | US East (EUA, jurisdição restrita) |
 |-------|------------------------|----------------------|
 | Gamma scan | 200–800ms | 80–300ms |
 | Hydrate books | 300–1500ms | 100–500ms |
@@ -32,7 +32,7 @@
 | Post order CLOB | 150–600ms | 50–250ms |
 | Intervalo tick | 8000ms | 3000–8000ms |
 
-Render free **dorme** → cold start 30–60s. Para disponibilidade contínua e menor latência, use always-on (Oracle/Fly/Railway pago) em **US East**.
+Render free **dorme**, cold start de 30 a 60s. As duas colunas acima são exemplos de jurisdição restrita, não um destino. Para disponibilidade contínua, use always-on na Irlanda (AWS eu-west-1, Fly `dub`) ou na Holanda (Oracle Amsterdam, Fly `ams`). O servidor precisa ficar fora das jurisdições restritas da API.
 
 ## Armar LIVE
 

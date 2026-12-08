@@ -1,5 +1,8 @@
 # Render free — no credit card required
 # Keep awake: UptimeRobot/cron-job.org → https://YOUR.onrender.com/healthz every 5 min
+# Render regions are oregon, ohio, virginia (US), frankfurt (Germany), and singapore.
+# All five are jurisdictions the Polymarket API restricts. Render has no Ireland or Netherlands.
+# Do not open new orders from this host. Use Fly "dub" (Ireland, AWS eu-west-1) or Oracle Amsterdam / Fly "ams".
 
 services:
   - type: web
@@ -8,6 +11,7 @@ services:
     dockerfilePath: ./deploy/Dockerfile
     dockerContext: .
     plan: free
+    # Platform default only. Oregon is in the US, which the API restricts. See the note at the top.
     region: oregon
     healthCheckPath: /healthz
     envVars:

@@ -6,15 +6,15 @@ Railway trial **expired**. Free PaaS that **sleeps** (Koyeb free, Render free) i
 
 | Option | Cost | Always-on | Latency | Notes |
 |--------|------|-----------|---------|-------|
-| **Oracle Cloud Always Free ARM** | $0 forever | Yes | Excellent (Ashburn) | Best free always-on. Needs Oracle signup + SSH. |
-| **Fly.io Hobby** | ~$5/mo | Yes | Excellent (`iad`) | Card required for new accounts. Best DX. |
-| **Hetzner Cloud** | ~€4/mo | Yes | EU good / US ok | Simple VPS, no free forever. |
-| **Koyeb free** | $0 | **No** (sleep 1h) | WAS/FRA | Not for trading bots. |
+| **Oracle Cloud Always Free ARM** | $0 forever | Yes | Amsterdam (`eu-amsterdam-1`) | Best free always-on. Netherlands. Needs Oracle signup + SSH. |
+| **Fly.io Hobby** | ~$5/mo | Yes | Ireland (`dub`) | Card required for new accounts. Netherlands alternative is `ams`. |
+| **Hetzner Cloud** | ~€4/mo | Yes | No Ireland or Netherlands | Sites are Germany, the US, Finland, or Singapore. Germany, the US, and Singapore are restricted. |
+| **Koyeb free** | $0 | **No** (sleep 1h) | No Ireland or Netherlands | `was`, `fra`, `par`, and `sin` are restricted. Not for this bot. |
 | **Railway** | paid | Yes | Good | Trial ended on your account. |
 
 ## A) Oracle Always Free (recommended free)
 
-1. https://cloud.oracle.com → Always Free → **VM.Standard.A1.Flex** (ARM), region **US East (Ashburn)**.
+1. https://cloud.oracle.com → Always Free → **VM.Standard.A1.Flex** (ARM), region **Netherlands (Amsterdam, eu-amsterdam-1)**. The server has to stay outside jurisdictions the Polymarket API restricts. Do not pick Ashburn, London, Frankfurt, or Paris.
 2. Ubuntu 22.04, open **ingress TCP 3000** (and 22 for SSH).
 3. SSH in and run:
 
@@ -41,13 +41,13 @@ iwr https://fly.io/install.ps1 -useb | iex
 fly auth login
 cd Polymarket-Quantum-Bot
 fly launch . --config deploy/fly.toml --copy-config --yes
-fly volumes create quantum_data --region iad --size 1
+fly volumes create quantum_data --region dub --size 1
 fly secrets set ORDER_SIZE_USD=5 DRY_RUN=true
 fly deploy . --config deploy/fly.toml
 fly status
 ```
 
-`primary_region = "iad"` (Ashburn) targets US East.
+`primary_region = "dub"` is Ireland (AWS eu-west-1). Netherlands alternative: `ams`. The server has to stay outside jurisdictions the Polymarket API restricts.
 
 ## C) Change order size live
 

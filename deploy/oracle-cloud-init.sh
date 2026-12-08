@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Oracle Cloud Always Free (ARM Ampere A1) — always-on, no sleep
-# Region tip: us-ashburn-1 (IAD) for US East latency to Polymarket APIs
+# Region: Oracle Amsterdam, eu-amsterdam-1 (Netherlands). Do not use us-ashburn-1.
+# The server has to stay outside jurisdictions the Polymarket API restricts.
+# Ireland alternative: AWS eu-west-1 or Fly "dub". Fly Netherlands is "ams".
 set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive

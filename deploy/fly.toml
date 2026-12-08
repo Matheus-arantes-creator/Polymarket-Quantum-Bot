@@ -1,11 +1,13 @@
-# Fly.io — low latency regions (prefer US East near Polymarket infra)
+# Fly.io. primary_region is Ireland ("dub").
+# The server has to stay outside jurisdictions the Polymarket API restricts.
+# Netherlands alternative: "ams". Do not use iad (US), lhr (UK), fra (Germany), or cdg (France).
 # Install: powershell -Command "iwr https://fly.io/install.ps1 -useb | iex"
 # dockerfile is relative to this file. Build context is the repo root.
 # From the repository root:
 #   fly deploy . --config deploy/fly.toml
 
 app = "polymarket-quantum-bot"
-primary_region = "iad" # Ashburn VA — good for US East latency
+primary_region = "dub" # Ireland (Dublin). AWS equivalent: eu-west-1. Not iad.
 
 [build]
   dockerfile = "Dockerfile"

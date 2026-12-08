@@ -1,3 +1,8 @@
+# Choose the region in the Railway UI. Use Amsterdam (Netherlands) when it is offered.
+# Do not choose US East, US West, the UK, Germany, France, Singapore, or any other
+# jurisdiction in BLOCKED_COUNTRIES. The server has to stay outside the jurisdictions
+# the Polymarket API restricts. Ireland on Fly is "dub" (AWS eu-west-1). Fly Netherlands is "ams".
+
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "deploy/Dockerfile"

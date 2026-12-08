@@ -2,8 +2,9 @@ name: polymarket-quantum-bot
 services:
   - name: bot
     type: web
-    regions:
-      - was
+    # Koyeb has no Ireland or Netherlands. was (US), fra (Germany), par (France),
+    # and sin (Singapore) are jurisdictions the Polymarket API restricts.
+    # This manifest does not select a region. Host on Fly "dub" or Oracle Amsterdam / Fly "ams".
     instance_types:
       - type: free
     ports:

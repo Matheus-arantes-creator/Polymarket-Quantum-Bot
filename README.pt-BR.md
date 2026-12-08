@@ -99,7 +99,7 @@ Copie `.env.example`. A tabela traz o que muda o comportamento. O arquivo lista 
 | `GROK_WEIGHT` | `0.3` | Peso do ensemble. O guard não deixa passar de 0,5. |
 | `BLOCKED_COUNTRIES` | conjunto restrito na API | Lista de fechamento. Ver segurança. |
 
-Ordem ao vivo exige `DRY_RUN=false`, `LIVE_ARMED=true` e chave privada. Veja [deploy/GO-LIVE.md](./deploy/GO-LIVE.md) e [deploy/LIVE.md](./deploy/LIVE.md). Hospedagem: [deploy/DEPLOY-FREE.md](./deploy/DEPLOY-FREE.md).
+Ordem ao vivo exige `DRY_RUN=false`, `LIVE_ARMED=true` e chave privada. Veja [deploy/GO-LIVE.md](./deploy/GO-LIVE.md) e [deploy/LIVE.md](./deploy/LIVE.md). Hospedagem: [deploy/DEPLOY-FREE.md](./deploy/DEPLOY-FREE.md). O servidor fica na Irlanda (AWS eu-west-1, Fly `dub`) ou na Holanda (Oracle Amsterdam, Fly `ams`). Ele precisa ficar fora das jurisdições restritas da API.
 
 ## Segurança
 

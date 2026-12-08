@@ -99,7 +99,7 @@ Copy `.env.example`. Values below are the ones that change behavior. The file li
 | `GROK_WEIGHT` | `0.3` | Ensemble weight. The guard never lets it exceed 0.5. |
 | `BLOCKED_COUNTRIES` | API restricted set | Close-only list. See security. |
 
-Live orders require `DRY_RUN=false`, `LIVE_ARMED=true`, and a private key. See [deploy/GO-LIVE.md](./deploy/GO-LIVE.md) and [deploy/LIVE.md](./deploy/LIVE.md). Host notes: [deploy/DEPLOY-FREE.md](./deploy/DEPLOY-FREE.md).
+Live orders require `DRY_RUN=false`, `LIVE_ARMED=true`, and a private key. See [deploy/GO-LIVE.md](./deploy/GO-LIVE.md) and [deploy/LIVE.md](./deploy/LIVE.md). Host notes: [deploy/DEPLOY-FREE.md](./deploy/DEPLOY-FREE.md). Run the server in Ireland (AWS eu-west-1, Fly `dub`) or the Netherlands (Oracle Amsterdam, Fly `ams`). The server has to stay outside the jurisdictions the Polymarket API restricts.
 
 ## Security
 

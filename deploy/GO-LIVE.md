@@ -55,8 +55,11 @@ DATA_DIR=/tmp/data              # Render free; Railway volume: /data
 3. Keep-alive: cron 5 min → `https://polymarket-quantum-bot.onrender.com/healthz`
 4. Abrir desk → deve mostrar blockers ou **LIVE READY**
 
+Oregon, Ohio, Virginia, Frankfurt e Singapore são as regiões do Render. Todas caem em jurisdição restrita da API (EUA, Alemanha ou Singapura). Esse host não abre ordem nova.
+
 ### Ideal (latência e disponibilidade)
-- VPS/EC2 **eu-west-1** ou **eu-west-2** (perto do CLOB)
+- VPS na Irlanda (AWS **eu-west-1**, Fly `dub`) ou na Holanda (Oracle Amsterdam `eu-amsterdam-1`, Fly `ams`).
+- O servidor precisa ficar fora das jurisdições restritas da API. eu-west-2 é Londres. Fly `iad`, `lhr`, `fra` e `cdg` ficam de fora.
 - Docker, a partir da raiz do repositório: `docker build -f deploy/Dockerfile -t quantum-bot . && docker run --env-file .env -p 3000:3000 quantum-bot`
 - Ver `../docs/architecture.md` e `DEPLOY-FREE.md`
 
@@ -86,9 +89,9 @@ No desk:
 
 ## 5) O que NÃO é milagre
 
-- Render Oregon ≠ HFT
+- Render Oregon fica nos EUA. A API restringe essa jurisdição, então esse host não serve para ordem nova.
 - Rede até CLOB = **ms**, não µs
-- Latência até o CLOB, custo do host, disponibilidade e o tamanho da vantagem estimada. Maker e host na Europa entram na latência.
+- Latência até o CLOB, custo do host, disponibilidade e o tamanho da vantagem estimada. O host fica na Irlanda ou na Holanda.
 
 ## 6) Comandos locais
 
