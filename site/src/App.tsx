@@ -4,25 +4,32 @@ import { AdminPage } from "./components/AdminPage";
 import { Bots } from "./components/Bots";
 import { BuyProvider } from "./components/BuyModal";
 import { ClientPage } from "./components/ClientPage";
+import { Comparison } from "./components/Comparison";
 import { Faq } from "./components/Faq";
 import { Footer } from "./components/Footer";
 import { Hero } from "./components/Hero";
 import { How } from "./components/How";
 import { Markets } from "./components/Markets";
+import { MobileBar } from "./components/MobileBar";
 import { Nav } from "./components/Nav";
+import { Pain } from "./components/Pain";
 import { Plans } from "./components/Plans";
+import { Security } from "./components/Security";
 import { I18nProvider, useDocumentMeta, useI18n } from "./i18n";
+import { MaybePrivyProvider } from "./privy";
 import { usePath } from "./router";
 
 export function App() {
   return (
     <I18nProvider>
       <MotionConfig reducedMotion="user">
-        <CatalogProvider>
-          <BuyProvider>
-            <Shell />
-          </BuyProvider>
-        </CatalogProvider>
+        <MaybePrivyProvider>
+          <CatalogProvider>
+            <BuyProvider>
+              <Shell />
+            </BuyProvider>
+          </CatalogProvider>
+        </MaybePrivyProvider>
       </MotionConfig>
     </I18nProvider>
   );
@@ -43,12 +50,16 @@ function Shell() {
       <main id="main">
         <Hero />
         <Markets />
+        <Pain />
         <Bots />
+        <Comparison />
         <How />
+        <Security />
         <Plans />
         <Faq />
       </main>
       <Footer />
+      <MobileBar />
     </>
   );
 }

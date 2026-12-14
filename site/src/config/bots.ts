@@ -1,4 +1,4 @@
-export type BotTier = "free" | "pro";
+export type BotMinPlan = "1d" | "full";
 export type BotIcon =
   | "scales"
   | "drop"
@@ -19,7 +19,7 @@ export interface Localized {
 
 export interface BotCard {
   id: string;
-  tier: BotTier;
+  minPlan: BotMinPlan;
   icon: BotIcon;
   name: Localized;
   market: Localized;
@@ -29,7 +29,7 @@ export interface BotCard {
 export const BOTS: readonly BotCard[] = [
   {
     id: "arbitrage",
-    tier: "free",
+    minPlan: "1d",
     icon: "scales",
     name: { pt: "Dutch Book", es: "Dutch Book", en: "Dutch Book" },
     market: {
@@ -45,7 +45,7 @@ export const BOTS: readonly BotCard[] = [
   },
   {
     id: "dump_hedge",
-    tier: "free",
+    minPlan: "1d",
     icon: "drop",
     name: { pt: "Caça-Queda", es: "Caza-Caída", en: "Dump Hunt" },
     market: {
@@ -61,7 +61,7 @@ export const BOTS: readonly BotCard[] = [
   },
   {
     id: "market_making",
-    tier: "free",
+    minPlan: "1d",
     icon: "spread",
     name: { pt: "Maker Spread", es: "Maker Spread", en: "Maker Spread" },
     market: {
@@ -77,7 +77,7 @@ export const BOTS: readonly BotCard[] = [
   },
   {
     id: "convergence",
-    tier: "free",
+    minPlan: "1d",
     icon: "flag",
     name: { pt: "Reta Final", es: "Recta Final", en: "Final Stretch" },
     market: {
@@ -93,7 +93,7 @@ export const BOTS: readonly BotCard[] = [
   },
   {
     id: "whale_copy",
-    tier: "free",
+    minPlan: "1d",
     icon: "whale",
     name: { pt: "Copy Baleia", es: "Copy Ballena", en: "Whale Copy" },
     market: {
@@ -109,7 +109,7 @@ export const BOTS: readonly BotCard[] = [
   },
   {
     id: "risk_exit",
-    tier: "pro",
+    minPlan: "full",
     icon: "shield",
     name: { pt: "Escudo", es: "Escudo", en: "Shield" },
     market: {
@@ -125,7 +125,7 @@ export const BOTS: readonly BotCard[] = [
   },
   {
     id: "crypto_short",
-    tier: "pro",
+    minPlan: "full",
     icon: "spark",
     name: { pt: "Cripto Curto", es: "Cripto Corto", en: "Short Crypto" },
     market: {
@@ -141,13 +141,13 @@ export const BOTS: readonly BotCard[] = [
   },
   {
     id: "oscillation",
-    tier: "pro",
+    minPlan: "full",
     icon: "wave",
     name: { pt: "Oscilação", es: "Oscilación", en: "Oscillation" },
     market: {
-      pt: "BTC Up/Down 15 min (depois ETH e SOL)",
-      es: "BTC Up/Down 15 min (después ETH y SOL)",
-      en: "BTC Up/Down 15 min (then ETH and SOL)",
+      pt: "BTC, ETH e SOL Up/Down 15 min",
+      es: "BTC, ETH y SOL Up/Down 15 min",
+      en: "BTC, ETH and SOL Up/Down 15 min",
     },
     oneLiner: {
       pt: "Detecta vai e vem dentro da janela e entra contra o último movimento, só maker",
@@ -157,7 +157,7 @@ export const BOTS: readonly BotCard[] = [
   },
   {
     id: "weather_city",
-    tier: "pro",
+    minPlan: "full",
     icon: "cloud",
     name: { pt: "Clima por Cidade", es: "Clima por Ciudad", en: "City Weather" },
     market: {
@@ -173,7 +173,7 @@ export const BOTS: readonly BotCard[] = [
   },
   {
     id: "wallet_consensus",
-    tier: "pro",
+    minPlan: "full",
     icon: "nodes",
     name: { pt: "Consenso de Carteiras", es: "Consenso de Carteras", en: "Wallet Consensus" },
     market: {

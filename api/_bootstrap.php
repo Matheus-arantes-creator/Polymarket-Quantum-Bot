@@ -74,7 +74,7 @@ function tradyn_boot(bool $session): void
         tradyn_fail(503, 'config');
     }
     require_once $path;
-    foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS', 'LICENSE_SECRET', 'ADMIN_PASSWORD_HASH', 'POLYGONSCAN_BASE'] as $name) {
+    foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS', 'LICENSE_SECRET', 'ADMIN_PASSWORD_HASH', 'POLYGONSCAN_BASE', 'PRIVY_APP_ID', 'PRIVY_VERIFICATION_KEY', 'ENGINE_SHARED_SECRET'] as $name) {
         if (!defined($name) || !is_string(constant($name)) || constant($name) === '') {
             tradyn_fail(503, 'config');
         }

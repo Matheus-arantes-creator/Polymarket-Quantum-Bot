@@ -29,9 +29,16 @@ export interface Msg {
     kicker: string;
     title: string;
     subtitle: string;
-    plans: string;
-    bots: string;
-    seal: string;
+    ctaStart: string;
+    ctaBots: string;
+    pnlLabel: string;
+    pnlRealized: string;
+    pnlOpen: string;
+    pnlSince: string;
+    pnlIllustrative: string;
+    pnlWarning: string;
+    pnlDisconnected: string;
+    missingPrivy: string;
   };
   markets: {
     index: string;
@@ -51,19 +58,65 @@ export interface Msg {
     sample: string;
     windows: { "5m": string; "15m": string; "1h": string };
   };
+  pain: {
+    index: string;
+    title: string;
+    lead: string;
+    items: readonly [
+      { title: string; body: string },
+      { title: string; body: string },
+      { title: string; body: string },
+    ];
+    answer: string;
+    cta: string;
+  };
   bots: {
     index: string;
     title: string;
     lead: string;
-    all: string;
-    free: string;
-    pro: string;
+    badge1d: string;
+    badgeFull: string;
+    cta: string;
+  };
+  comparison: {
+    index: string;
+    title: string;
+    lead: string;
+    colTradyn: string;
+    colManual: string;
+    colTelegram: string;
+    rowSecurity: string;
+    row24h: string;
+    rowPrice: string;
+    rowInstall: string;
+    tradynSecurity: string;
+    manualSecurity: string;
+    telegramSecurity: string;
+    tradyn24h: string;
+    manual24h: string;
+    telegram24h: string;
+    tradynPrice: string;
+    manualPrice: string;
+    telegramPrice: string;
+    tradynInstall: string;
+    manualInstall: string;
+    telegramInstall: string;
+    cta: string;
   };
   how: {
     index: string;
     title: string;
     lead: string;
     steps: readonly [Step, Step, Step, Step];
+    cta: string;
+  };
+  security: {
+    index: string;
+    title: string;
+    lead: string;
+    items: readonly [string, string, string, string];
+    policyNote: string;
+    cta: string;
   };
   plans: {
     index: string;
@@ -75,8 +128,12 @@ export interface Msg {
     slots: string;
     day: string;
     days: string;
+    perDay: string;
     buy: string;
     fee: string;
+    badge1d: string;
+    badgeFull: string;
+    cta: string;
   };
   risk: string;
   buy: {
@@ -88,14 +145,12 @@ export interface Msg {
     copied: string;
     usdc: string;
     missingWallet: string;
+    warnNotReal: string;
     from: string;
-    connect: string;
-    noInject: string;
+    fromEmbedded: string;
+    fromExternal: string;
     hash: string;
     x: string;
-    email: string;
-    password: string;
-    passwordHint: string;
     send: string;
     sending: string;
     success: string;
@@ -104,7 +159,6 @@ export interface Msg {
     errInvalid: string;
     errDup: string;
     errRate: string;
-    errEmail: string;
     errServer: string;
     errPlan: string;
   };
@@ -117,10 +171,7 @@ export interface Msg {
   client: {
     title: string;
     lead: string;
-    email: string;
-    password: string;
-    enter: string;
-    entering: string;
+    loginPrompt: string;
     logout: string;
     err: string;
     empty: string;
@@ -128,14 +179,43 @@ export interface Msg {
     paid: string;
     start: string;
     end: string;
-    license: string;
+    renew: string;
+    status: { pendente: string; ativo: string; expirado: string; recusado: string };
+    authTitle: string;
+    authBtn: string;
+    authRevokeBtn: string;
+    authDesc: string;
+    authFail: string;
+    authRevokeFail: string;
+    authNoPolicyTitle: string;
+    authNoPolicyDesc: string;
+    robotsTitle: string;
+    robotsLocked: string;
+    robotsLockedBy: string;
+    preset: string;
+    presetConservador: string;
+    presetModerado: string;
+    stopDaily: string;
+    maxOrder: string;
+    maxPosition: string;
+    save: string;
+    saving: string;
+    modeTitle: string;
+    modePaper: string;
+    modeReal: string;
+    modeRealUnavailable: string;
+    positionsTitle: string;
+    ordersTitle: string;
+    pnlTitle: string;
+    pnlSince: string;
+    pnlRealized: string;
+    pnlOpen: string;
+    pnlWarning: string;
+    pnlIllustrative: string;
+    activityTitle: string;
+    stopAll: string;
+    disconnected: string;
     copy: string;
     copied: string;
-    download: string;
-    renew: string;
-    noPackage: string;
-    installTitle: string;
-    install: readonly [string, string, string, string];
-    status: { pendente: string; ativo: string; expirado: string; recusado: string };
   };
 }

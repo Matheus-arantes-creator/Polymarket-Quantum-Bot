@@ -13,6 +13,7 @@ interface Row {
   x_handle: string | null;
   status_view: string;
   created_at: string;
+  privy_user_id: string | null;
 }
 
 interface PlanEdit {
@@ -178,6 +179,11 @@ export function AdminPage() {
                 </p>
                 <p>{row.from_wallet}</p>
                 <p>{row.email ?? "sem e-mail"} · @{row.x_handle}</p>
+                {row.privy_user_id ? (
+                  <p className="meta-line">privy: {row.privy_user_id}</p>
+                ) : (
+                  <p className="meta-line">privy: -</p>
+                )}
                 {row.tx_url ? (
                   <p>
                     <a href={row.tx_url} target="_blank" rel="noreferrer">

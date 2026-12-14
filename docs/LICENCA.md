@@ -30,6 +30,6 @@ São 64 caracteres hex depois do prefixo `TRDN-`.
 
 Quem verifica no tradyn-pro recalcula o HMAC com o mesmo segredo e compara em tempo constante. Se o relógio passou de `expiraEmISO`, a chave não vale, mesmo com o HMAC certo.
 
-## O que o site entrega
+## Chave no modelo hospedado
 
-A área do cliente mostra a chave só com status calculado `ativo` (gravado como ativo e `expires_at` ainda no futuro). Pendente, recusado e expirado não recebem chave.
+A chave fica gravada no cadastro quando o admin ativa. O painel do cliente não mostra chave de instalação: o robô roda no servidor, sem pacote e sem instalação no computador do cliente. Pendente, recusado e expirado não recebem chave ativa.

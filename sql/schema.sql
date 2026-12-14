@@ -1,5 +1,5 @@
--- Odysseus Tradyn. MySQL 8 / MariaDB. utf8mb4. InnoDB para a transação das vagas.
--- Status "expirado" não é gravado: é ativo com expires_at no passado.
+-- Odysseus Tradyn. MySQL 8 / MariaDB. utf8mb4. InnoDB para a transacao das vagas.
+-- Status "expirado" nao e gravado: e ativo com expires_at no passado.
 
 CREATE TABLE plans (
   id VARCHAR(8) PRIMARY KEY,
@@ -31,9 +31,10 @@ INSERT INTO settings VALUES
 
 CREATE TABLE customers (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  privy_user_id VARCHAR(128) NULL UNIQUE,
+  embedded_wallet CHAR(42) NULL,
   wallet CHAR(42) NULL UNIQUE,
   email VARCHAR(190) NULL UNIQUE,
-  password_hash VARCHAR(255) NULL,
   x_handle VARCHAR(16) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -58,13 +59,6 @@ CREATE TABLE registrations (
   FOREIGN KEY (plan_id) REFERENCES plans(id),
   INDEX (status),
   INDEX (expires_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE auth_nonces (
-  nonce CHAR(32) PRIMARY KEY,
-  wallet CHAR(42) NULL,
-  expires_at DATETIME NOT NULL,
-  used TINYINT(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE rate_limits (

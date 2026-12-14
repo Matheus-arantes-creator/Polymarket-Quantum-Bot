@@ -19,7 +19,13 @@ if ($id < 1) {
 
 $pdo = tradyn_pdo();
 $pdo->beginTransaction();
-$st = $pdo->prepare('SELECT r.id, r.plan_id, r.from_wallet, r.is_founder, r.status, p.days FROM registrations r JOIN plans p ON p.id = r.plan_id WHERE r.id = ? FOR UPDATE');
+$st = $pdo->prepare(
+    'SELECT r.id, r.plan_id, r.from_wallet, r.is_founder, r.status, p.days, c.embedded_wallet'
+    . ' FROM registrations r'
+    . ' JOIN plans p ON p.id = r.plan_id'
+    . ' JOIN customers c ON c.id = r.customer_id'
+    . ' WHERE r.id = ? FOR UPDATE'
+);
 $st->execute([$id]);
 $row = $st->fetch();
 if (!$row || $row['status'] !== 'pendente') {
@@ -35,7 +41,12 @@ if ($days < 1) {
 $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 $expires = $now->modify('+' . $days . ' days');
 $iso = $expires->format('Y-m-d\TH:i:s\Z');
-$key = tradyn_license((string) $row['from_wallet'], (string) $row['plan_id'], $iso);
+// Prefer embedded_wallet for the license payload when it is a valid 0x address.
+$licenseWallet = (string) ($row['embedded_wallet'] ?? '');
+if (!preg_match('/^0x[a-f0-9]{40}$/', $licenseWallet)) {
+    $licenseWallet = (string) $row['from_wallet'];
+}
+$key = tradyn_license($licenseWallet, (string) $row['plan_id'], $iso);
 $upd = $pdo->prepare('UPDATE registrations SET status = "ativo", starts_at = ?, expires_at = ?, license_key = ? WHERE id = ? AND status = "pendente"');
 $upd->execute([
     $now->format('Y-m-d H:i:s'),

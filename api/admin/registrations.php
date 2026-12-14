@@ -17,7 +17,7 @@ if ($status !== '' && !in_array($status, $allowed, true)) {
 }
 
 $pdo = tradyn_pdo();
-$sql = 'SELECT r.*, c.email FROM registrations r JOIN customers c ON c.id = r.customer_id';
+$sql = 'SELECT r.*, c.email, c.privy_user_id FROM registrations r JOIN customers c ON c.id = r.customer_id';
 $params = [];
 if ($status === 'expirado') {
     $sql .= ' WHERE r.status = "ativo" AND r.expires_at IS NOT NULL AND r.expires_at < UTC_TIMESTAMP()';
@@ -48,6 +48,7 @@ foreach ($st->fetchAll() as $row) {
         'status_view' => tradyn_status($row),
         'starts_at' => $row['starts_at'],
         'expires_at' => $row['expires_at'],
+        'privy_user_id' => $row['privy_user_id'],
         'admin_note' => $row['admin_note'],
         'created_at' => $row['created_at'],
     ];

@@ -1,20 +1,11 @@
-import { useState } from "react";
-import { BOTS, type BotTier } from "../config/bots";
+import { motion } from "motion/react";
+import { BOTS } from "../config/bots";
 import { useI18n } from "../i18n";
+import { navigate } from "../router";
 import { BotGlyph } from "./Icons";
 
-type Filter = "all" | BotTier;
-
-// Paper ao vivo fica de fora: esta seção não chama /api/paper-status.php.
 export function Bots() {
   const { t, lang } = useI18n();
-  const [filter, setFilter] = useState<Filter>("all");
-  const rows = BOTS.filter((bot) => filter === "all" || bot.tier === filter);
-  const filters: { id: Filter; label: string }[] = [
-    { id: "all", label: t.bots.all },
-    { id: "free", label: t.bots.free },
-    { id: "pro", label: t.bots.pro },
-  ];
 
   return (
     <section id="robos">
@@ -24,30 +15,39 @@ export function Bots() {
           <h2>{t.bots.title}</h2>
           <p className="lead">{t.bots.lead}</p>
         </div>
-        <div className="filters" role="group">
-          {filters.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={filter === item.id ? "ghost on" : "ghost"}
-              onClick={() => setFilter(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
         <div className="bots">
-          {rows.map((bot) => (
-            <article className="bot" key={bot.id}>
+          {BOTS.map((bot, index) => (
+            <motion.article
+              className="bot"
+              key={bot.id}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.35, delay: (index % 5) * 0.07 }}
+            >
               <div className="bot-top">
                 <BotGlyph name={bot.icon} />
-                <span className={bot.tier === "pro" ? "tier pro" : "tier"}>{bot.tier === "pro" ? t.bots.pro : t.bots.free}</span>
+                <span className={bot.minPlan === "1d" ? "badge teal" : "badge"}>
+                  {bot.minPlan === "1d" ? t.bots.badge1d : t.bots.badgeFull}
+                </span>
               </div>
               <h3>{bot.name[lang]}</h3>
               <p>{bot.oneLiner[lang]}</p>
               <p className="market">{bot.market[lang]}</p>
-            </article>
+            </motion.article>
           ))}
+        </div>
+        <div className="section-cta">
+          <a
+            className="btn"
+            href="/#planos"
+            onClick={(event) => {
+              event.preventDefault();
+              navigate("/#planos");
+            }}
+          >
+            {t.bots.cta}
+          </a>
         </div>
       </div>
     </section>

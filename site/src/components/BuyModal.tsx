@@ -3,10 +3,12 @@ import { shown, useCatalog } from "../catalog";
 import type { PlanId } from "../config/pricing";
 import { money } from "../format";
 import { useI18n } from "../i18n";
+import { PRIVY_ENABLED } from "../privy";
+import { PrivyWalletPicker } from "./PrivyWalletPicker";
 
 interface Request {
   planId: PlanId;
-  wallet: string;
+  wallet?: string;
 }
 
 interface BuyApi {
@@ -48,18 +50,27 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
   const price = plan ? shown(plan, catalog) : null;
   const receive = catalog.wallet;
   const receiveOk = WALLET_RE.test(receive);
-  const [from, setFrom] = useState(request.wallet);
+
+  // Fallback wallet (when Privy is disabled)
+  const [plainFrom, setPlainFrom] = useState(request.wallet ?? "");
+  // Privy wallet state
+  const [embeddedAddress, setEmbeddedAddress] = useState<string | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [useExternal, setUseExternal] = useState(false);
+  const [externalFrom, setExternalFrom] = useState("");
+
   const [hash, setHash] = useState("");
   const [handle, setHandle] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [hp, setHp] = useState("");
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState(false);
-  const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [sending, setSending] = useState(false);
+
+  const effectiveFrom = PRIVY_ENABLED
+    ? (useExternal ? externalFrom : (embeddedAddress ?? externalFrom))
+    : plainFrom;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -96,20 +107,6 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
 
   if (!plan || !price) return null;
 
-  async function connect() {
-    const eth = window.ethereum;
-    if (!eth) {
-      setNote(t.buy.noInject);
-      return;
-    }
-    try {
-      const accounts = await eth.request({ method: "eth_requestAccounts" });
-      if (accounts[0]) setFrom(accounts[0]);
-    } catch {
-      setNote(t.buy.noInject);
-    }
-  }
-
   async function copyAddress() {
     try {
       await navigator.clipboard.writeText(receive);
@@ -122,29 +119,42 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
-    const mail = email.trim();
+    const wallet = effectiveFrom.trim();
     const valid =
-      WALLET_RE.test(from.trim()) &&
+      WALLET_RE.test(wallet) &&
       HASH_RE.test(hash.trim()) &&
-      X_RE.test(handle.trim()) &&
-      (mail === "" || (mail.includes("@") && (password === "" || password.length >= 8))) &&
-      !(password !== "" && mail === "");
+      X_RE.test(handle.trim());
     if (!valid) {
       setError(t.buy.errInvalid);
       return;
     }
     setSending(true);
     try {
+      // Authenticate with privy backend if configured
+      if (PRIVY_ENABLED && accessToken) {
+        await fetch("/api/auth/privy.php", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            access_token: accessToken,
+            embedded_wallet: embeddedAddress,
+          }),
+        }).catch(() => { /* non-fatal */ });
+      }
+
       const response = await fetch("/api/register.php", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          ...(accessToken ? { "X-CSRF-Token": accessToken } : {}),
+        },
         body: JSON.stringify({
           plan_id: plan.id,
-          from_wallet: from.trim(),
+          from_wallet: wallet,
           tx_hash: hash.trim(),
           x_handle: handle.trim(),
-          email: mail,
-          password,
           website: hp,
         }),
       });
@@ -156,13 +166,11 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
             ? t.buy.errDup
             : code === "rate"
               ? t.buy.errRate
-              : code === "email_em_uso"
-                ? t.buy.errEmail
-                : code === "plano"
-                  ? t.buy.errPlan
-                  : code === "invalido"
-                    ? t.buy.errInvalid
-                    : t.buy.errServer,
+              : code === "plano"
+                ? t.buy.errPlan
+                : code === "invalido"
+                  ? t.buy.errInvalid
+                  : t.buy.errServer,
         );
         return;
       }
@@ -200,9 +208,7 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
             <p>
               {t.buy.amount}: {money(price.amount, lang)}
             </p>
-            <p>
-              {t.buy.network}: Polygon
-            </p>
+            <p>{t.buy.network}: Polygon</p>
             <p>
               {t.buy.address}: <strong>{receive}</strong>
             </p>
@@ -212,36 +218,52 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
             </button>
             <p className="warn">{t.buy.usdc}</p>
             {!receiveOk ? <p className="warn">{t.buy.missingWallet}</p> : null}
-            <label>
-              {t.buy.from}
-              <input value={from} onChange={(event) => setFrom(event.target.value)} autoComplete="off" required />
-            </label>
-            <button className="ghost" type="button" onClick={connect}>
-              {t.buy.connect}
-            </button>
-            {note ? <p>{note}</p> : null}
+            {!receiveOk ? <p className="warn">{t.buy.warnNotReal}</p> : null}
+
+            {/* Wallet source */}
+            {PRIVY_ENABLED ? (
+              <PrivyWalletPicker
+                setEmbeddedAddress={setEmbeddedAddress}
+                setAccessToken={setAccessToken}
+                useExternal={useExternal}
+                setUseExternal={setUseExternal}
+                externalFrom={externalFrom}
+                setExternalFrom={setExternalFrom}
+                embeddedLabel={t.buy.fromEmbedded}
+                externalLabel={t.buy.fromExternal}
+              />
+            ) : (
+              <label>
+                {t.buy.from}
+                <input
+                  value={plainFrom}
+                  onChange={(event) => setPlainFrom(event.target.value)}
+                  autoComplete="off"
+                  required
+                  placeholder="0x..."
+                />
+              </label>
+            )}
+
             <label>
               {t.buy.hash}
-              <input value={hash} onChange={(event) => setHash(event.target.value)} autoComplete="off" required />
+              <input
+                value={hash}
+                onChange={(event) => setHash(event.target.value)}
+                autoComplete="off"
+                required
+              />
             </label>
             <label>
               {t.buy.x}
-              <input value={handle} onChange={(event) => setHandle(event.target.value)} autoComplete="off" required />
-            </label>
-            <label>
-              {t.buy.email}
-              <input value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" />
-            </label>
-            <label>
-              {t.buy.password}
               <input
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="new-password"
+                value={handle}
+                onChange={(event) => setHandle(event.target.value)}
+                autoComplete="off"
+                required
               />
             </label>
-            <p className="meta-line">{t.buy.passwordHint}</p>
+            {/* Invisible honeypot */}
             <div className="hp" aria-hidden="true">
               <label>
                 website
@@ -259,7 +281,11 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
                 {error}
               </p>
             ) : null}
-            <button className="btn block" type="submit" disabled={sending}>
+            <button
+              className="btn block"
+              type="submit"
+              disabled={sending || !WALLET_RE.test(effectiveFrom.trim())}
+            >
               {sending ? t.buy.sending : t.buy.send}
             </button>
           </form>

@@ -1,5 +1,17 @@
 /// <reference types="vite/client" />
 
+interface ImportMetaEnv {
+  readonly VITE_PRIVY_APP_ID?: string;
+  readonly VITE_ENGINE_API_URL?: string;
+  readonly VITE_PRIVY_KEY_QUORUM_ID?: string;
+  readonly VITE_PRIVY_POLICY_ID?: string;
+  readonly VITE_ENGINE_MOCK?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
 interface EthereumProvider {
   request: (args: { method: string }) => Promise<string[]>;
 }
