@@ -1,0 +1,12 @@
+{
+  "conservador": {
+    "buffer": 0.02,
+    "orderUsd": 5,
+    "unwindSum": 0.995
+  },
+  "moderado": {
+    "buffer": 0.01,
+    "orderUsd": 10,
+    "unwindSum": 1
+  }
+}

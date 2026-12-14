@@ -84,6 +84,8 @@ export interface Fill {
   price: number;
   size: number;
   feeUsd: number;
+  /** Preço em que daria para sair agora. Não é o preço desejado da ordem. */
+  exitPrice?: number;
   dryRun: boolean;
   ts: number;
   reason?: string;

@@ -1,4 +1,4 @@
-import { env } from '../config/env.js';
+import { env, isLiveTrading } from '../config/env.js';
 import { childLogger } from '../utils/logger.js';
 import {
   matchingBlockedCode,
@@ -21,6 +21,8 @@ export type GeoblockOptions = {
   blockedCountries: readonly string[];
   fetchImpl?: typeof fetch;
   log?: LogFn;
+  /** paper nunca bloqueia ordem nova. real continua bloqueando. */
+  tradingMode?: 'paper' | 'real';
 };
 
 const CLOSED: GeoblockVerdict = {
@@ -37,6 +39,7 @@ export class Geoblock {
   private readonly blocked: ReadonlySet<string>;
   private readonly fetchImpl: typeof fetch;
   private readonly logLine: LogFn;
+  private readonly tradingMode: 'paper' | 'real';
   private verdict: GeoblockVerdict = CLOSED;
   private timer: ReturnType<typeof setInterval> | null = null;
   private inflight: Promise<void> = Promise.resolve();
@@ -45,12 +48,14 @@ export class Geoblock {
     this.blocked = new Set(options.blockedCountries.map((code) => code.trim().toUpperCase()).filter(Boolean));
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.logLine = options.log ?? ((fields, message) => log.warn(fields, message));
+    this.tradingMode = options.tradingMode ?? 'real';
   }
 
   static fromEnv(fetchImpl?: typeof fetch): Geoblock {
     return new Geoblock({
       blockedCountries: parseBlockedCountries(env.BLOCKED_COUNTRIES),
       fetchImpl,
+      tradingMode: isLiveTrading() ? 'real' : 'paper',
     });
   }
 
@@ -67,6 +72,7 @@ export class Geoblock {
   }
 
   allowsNewOrders(): boolean {
+    if (this.tradingMode === 'paper') return true;
     return !this.verdict.closeOnly;
   }
 
@@ -117,6 +123,7 @@ export class Geoblock {
       const listed = matchingBlockedCode(parsed.country, parsed.region, this.blocked);
       const verdict = verdictFrom(parsed.blocked, parsed.country, parsed.region, listed);
       this.verdict = verdict;
+      const paperNote = this.tradingMode === 'paper' && verdict.closeOnly;
       this.logLine(
         {
           blocked: parsed.blocked,
@@ -124,8 +131,13 @@ export class Geoblock {
           region: parsed.region.trim().toUpperCase(),
           closeOnly: verdict.closeOnly,
           reason: verdict.reason,
+          tradingMode: this.tradingMode,
         },
-        verdict.closeOnly ? 'geoblock: novas ordens bloqueadas' : 'geoblock: novas ordens permitidas',
+        paperNote
+          ? `geoblock: paper nao bloqueia. Motivo real: ${verdict.reason}`
+          : verdict.closeOnly
+            ? 'geoblock: novas ordens bloqueadas'
+            : 'geoblock: novas ordens permitidas',
       );
     } catch {
       this.failCheck();

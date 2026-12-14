@@ -23,7 +23,7 @@ A descoberta de mercados (Gamma) não roda a cada tick. O cache refresca a cada 
 | `book-ws` | Assinatura do market channel do CLOB e kick do loop |
 | Estratégias | Sinais com edge e confiança |
 | `RiskManager` | Tamanho, teto de posição, perda diária/semanal, profundidade, kill |
-| `OrderExecutor` | Paper, ou live com `@polymarket/clob-client-v2` e viem |
+| `OrderExecutor` | Paper, ou live com `@polymarket/client` (createSecureClient, placeLimitOrder, placeMarketOrder, cancelOrder, cancelAll, sendOrderHeartbeat) |
 | `PositionManager` | Posições abertas e PnL marcado |
 | `StateManager` | Estado em `data/` (`quantum-state.json`) |
 | Mesa | HTTP: `/healthz`, `/api/snapshot`, `/api/ready`, `/api/sizing` |
@@ -33,21 +33,13 @@ A descoberta de mercados (Gamma) não roda a cada tick. O cache refresca a cada 
 
 ## Executor
 
-Paper quando `DRY_RUN=true` ou o live não está armado. Live usa o cliente CLOB v2, signer viem e chave L2 (`createOrDeriveApiKey`). Se o cliente CLOB não iniciar com o live armado, o processo não cai para paper em silêncio.
+Paper quando `DRY_RUN=true` ou o live não está armado. Live usa `@polymarket/client`. Se o cliente não iniciar com o live armado, o processo não cai para paper em silêncio. O heartbeat real chama `sendOrderHeartbeat` (POST /v1/heartbeats).
 
-Tipo de ordem: GTC, e post-only quando a estratégia pede maker. Arb e dump-hedge usam FOK ou FAK.
+Tipo de ordem: GTC, e post-only quando a estratégia pede maker. O Dutch Book agressivo usa FOK ou FAK.
 
 ## Estratégias
 
-Os pesos de capital padrão ficam em `src/strategies/index.ts`. Whale copy nasce desligada.
-
-| ID | Nome no código | O que faz | Default |
-|----|----------------|-----------|---------|
-| `arb` | Mispricing / Dutch-Book Arbitrage | Compra YES e NO quando a soma dos asks, com folga de fee, fica abaixo de `ARB_TARGET_SUM` (0,98). O tamanho (`ORDER_SIZE_USD`) se divide entre as duas pernas. | ligada, maker não preferido |
-| `dump_hedge` | Dump-and-Hedge | Guarda o mid numa janela (`DUMP_WINDOW_MS`, 3 min). Se o preço cai além de `DUMP_THRESHOLD_PCT` (8%) em mercado curto de crypto, compra a perna e cobre a outra quando a soma ainda cabe em `DUMP_HEDGE_TARGET_SUM` (0,985). | ligada |
-| `mm` | Market Making / Liquidity Provision | Cota compra e venda em torno do mid, com spread `MM_SPREAD_BPS` (80). Inclina o preço quando o inventário passa de metade de `MM_MAX_INVENTORY_USD`. Só entra em mercado com liquidez ou volume mínimo. | ligada, maker preferido |
-| `convergence` | Filtered High-Prob Convergence | Entra na banda `CONVERGENCE_MIN_PROB`–`CONVERGENCE_MAX_PROB` (0,65–0,95), com edge mínimo e prazo até `CONVERGENCE_HOURS_TO_RESOLVE_MAX` (72 h). Usa o retorno de referência do BTC como empurrão no modelo e filtra por valor esperado. | ligada, maker preferido |
-| `whale_copy` | Whale Copy-Trade (Filtered) | Copia trades de endereços em `WHALE_ADDRESSES` só se passarem `WHALE_MIN_WINRATE` (0,55) e `WHALE_MIN_TRADES` (20). O tamanho é uma fração (`WHALE_COPY_SIZE_PCT`). | desligada |
+Esta árvore pública só monta o Dutch Book (`arb` no engine antigo, `arbitrage` na interface nova). Compra SIM e NÃO quando a soma dos asks, das taxas e de um buffer fica abaixo de 1. Os outros robôs não estão em `src/strategies`.
 
 ## Variáveis do loop
 

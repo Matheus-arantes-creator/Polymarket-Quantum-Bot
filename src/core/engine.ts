@@ -15,6 +15,7 @@ import { ProbabilityEstimator } from '../ai/grok/probability-estimator.js';
 import { GrokGuard } from '../ai/grok/guard.js';
 import { TradeExplainer, type TradeExplanationInput } from '../ai/grok/trade-explainer.js';
 import { Geoblock } from './geoblock.js';
+import { isShortHorizon } from './short-horizon.js';
 import { buildStrategies, type BaseStrategy } from '../strategies/index.js';
 
 const log = childLogger('engine');
@@ -250,7 +251,12 @@ export class TradingEngine {
       if (this.grokGuard.applies()) {
         try {
           const market = markets.find((item) => item.id === liveIntent.marketId);
-          if (market) {
+          if (market && isShortHorizon(market)) {
+            log.info(
+              { marketId: market.id, slug: market.slug },
+              'grok fora do ciclo de decisao de 5, 15 e 60 min',
+            );
+          } else if (market) {
             const decision = await this.grokGuard.review(liveIntent, market);
             grokFacts = {
               reason: decision.reason,

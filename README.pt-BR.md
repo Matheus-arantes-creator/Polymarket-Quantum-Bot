@@ -39,11 +39,9 @@ flowchart TD
 
 | Peça | Função |
 | --- | --- |
-| `arb` | Compra YES e NO quando a soma dos asks fica abaixo do alvo |
-| `dump_hedge` | Compra uma queda forte e cobre a outra perna |
-| `mm` | Cota os dois lados, maker primeiro |
-| `convergence` | Faixa de probabilidade alta com filtro de edge |
-| `whale_copy` | Cópia filtrada de endereços listados. Nasce desligada |
+| `arb` | Compra SIM e NÃO quando a soma dos asks, das taxas e de um buffer fica abaixo de 1. Esta árvore pública só traz este robô. |
+
+Os outros robôs rodam no motor hospedado. O código deles não está neste repositório.
 
 ## Como o Grok entra
 
@@ -58,6 +56,12 @@ O Grok fica desligado até `GROK_ENABLED=true`. O cliente chama a Responses API 
 `npm run calibrate` lê esses logs, busca os mercados já resolvidos na Gamma pública e imprime o Brier score e o log loss do preço, do bot, do Grok e do ensemble. Também conta as ordens que o veto cancelou e um resultado hipotético dessas ordens. Com menos de 50 mercados resolvidos, avisa que a amostra é pequena demais para concluir qualquer coisa. O relatório não é caixa realizado e não descreve o que vem depois.
 
 Com o Grok ligado, uma frase curta em inglês (no máximo 280 caracteres) pode ir para `data/grok-explanations.jsonl` depois de uma ordem enviada ou vetada. Essa frase não busca nada. Quem usa `web_search` e `x_search` são as estimativas de shadow, veto e ensemble.
+
+Mercados de 5, 15 e 60 minutos pulam o guarda do Grok. O modelo fica fora desse ciclo de decisão.
+
+## Construído com o Grok
+
+`npm run grok:explicar -- <slug>` lê posts e notícias de um mercado pela busca do X na API da xAI (`POST https://api.x.ai/v1/responses`, ferramenta `x_search`) e devolve um resumo, fatos que movem o preço, riscos e por que uma entrada faria ou não faria sentido, sempre com o link da fonte. Usa a sua `XAI_API_KEY`. Fica desligado se `GROK_ENABLED` não for true ou se a chave estiver vazia. Não envia ordem. Documentação: https://docs.grok.com/developers/tools/x-search
 
 ## Início rápido
 

@@ -39,11 +39,9 @@ flowchart TD
 
 | Piece | Role |
 | --- | --- |
-| `arb` | Buy YES and NO when the asks sum below the target |
-| `dump_hedge` | Buy a sharp drop and hedge the other leg |
-| `mm` | Quote both sides, maker first |
-| `convergence` | High-probability band with an edge filter |
-| `whale_copy` | Filtered copy of listed addresses. Off by default |
+| `arb` | Buy YES and NO when the asks, fees and a buffer sum below 1. This public tree ships this robot. |
+
+The other robots run on the hosted motor. Their source is not in this repository.
 
 ## How Grok is used
 
@@ -58,6 +56,12 @@ Grok is off until `GROK_ENABLED=true`. The client calls the xAI Responses API (`
 `npm run calibrate` reads those logs, loads resolved markets from the public Gamma API, and prints Brier score and log loss for the market price, the bot, Grok, and the ensemble. It also counts vetoed orders and a hypothetical settlement of those cancelled orders. Under 50 resolved markets it warns that the sample is too small to conclude anything. The report is not realized cash and does not describe the future.
 
 When Grok is on, a short English note (at most 280 characters) can be written to `data/grok-explanations.jsonl` after an order is sent or vetoed. That note does not search. The shadow, veto, and ensemble estimates are the ones that use `web_search` and `x_search`.
+
+Markets that resolve in 5, 15 or 60 minutes skip the Grok guard. The model is not inside that decision cycle.
+
+## Construído com o Grok
+
+`npm run grok:explicar -- <slug>` reads posts and news about one market through the xAI X search (`POST https://api.x.ai/v1/responses`, tool `x_search`) and prints a summary, facts that move the price, risks, and why an entry would or would not make sense, each with a source link. It uses your own `XAI_API_KEY`. It stays off when `GROK_ENABLED` is not true or the key is empty. It never sends an order. Docs: https://docs.grok.com/developers/tools/x-search
 
 ## Quick start
 
