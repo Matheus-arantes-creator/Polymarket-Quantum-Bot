@@ -1,4 +1,3 @@
-export const RECEIVING_WALLET = "SUA_CARTEIRA";
 export const FOUNDER_SLOTS_TOTAL = 20;
 export const FOUNDER_SLOTS_LEFT = 20;
 export const FOUNDER_ACTIVE = true;

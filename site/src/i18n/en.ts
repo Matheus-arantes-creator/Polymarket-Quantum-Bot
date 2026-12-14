@@ -187,6 +187,17 @@ export const en: Msg = {
     errRate: "Too many attempts right now. Wait a few minutes.",
     errServer: "Could not register just now. Use the DM if you need to.",
     errPlan: "Plan unavailable.",
+    payUsdc: "Pay with USDC",
+    payCard: "Pay with card, Apple Pay or Google Pay",
+    confirming: "Confirming payment",
+    active: "Plan active",
+    review: "We received your transaction. It is under review and will be resolved within 24 h. Support by DM on X @matheus_no_x",
+    partner: "The USDC purchase is handled by Privy's partner (for example MoonPay), which charges its own fee and may ask for verification.",
+    offers: "I want news and promotions",
+    creating: "Reserving the order",
+    expired: "This order's 30 minute window ended. Open it again to reserve another.",
+    waitingBalance: "Waiting for USDC in your wallet",
+    login: "Sign in with Privy to pay.",
   },
   faq: {
     index: "08",
@@ -237,6 +248,9 @@ export const en: Msg = {
   footer: {
     brand: "An Odysseus brand",
     x: "@matheus_no_x",
+    news: "Email updates",
+    newsBtn: "Send me updates",
+    newsOk: "We sent an email so you can confirm.",
   },
   client: {
     title: "Client panel",

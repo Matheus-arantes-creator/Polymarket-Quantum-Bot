@@ -302,6 +302,16 @@ function AuthPanel({
       if (accessToken) {
         const result = await engineGet(accessToken);
         onEngineUpdate(result);
+        const me = await fetch("/api/client/me.php", { credentials: "include" });
+        const bag = (await me.json().catch(() => ({}))) as { csrf?: string };
+        if (bag.csrf) {
+          await fetch("/api/client/authorized.php", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": bag.csrf },
+            body: "{}",
+          });
+        }
       }
     } catch {
       setAuthErr(t.client.authFail);

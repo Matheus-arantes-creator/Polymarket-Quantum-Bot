@@ -3,7 +3,6 @@ import {
   FOUNDER_ACTIVE,
   FOUNDER_SLOTS_LEFT,
   FOUNDER_SLOTS_TOTAL,
-  RECEIVING_WALLET,
   priceFor,
   staticQuotes,
   type PlanId,
@@ -27,7 +26,7 @@ const fallback = (): Catalog => ({
   founderActive: FOUNDER_ACTIVE,
   slotsLeft: FOUNDER_SLOTS_LEFT,
   slotsTotal: FOUNDER_SLOTS_TOTAL,
-  wallet: RECEIVING_WALLET,
+  wallet: "",
   fromApi: false,
 });
 
@@ -73,9 +72,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         const bag = data as Record<string, unknown>;
         const plans = readPlans(bag.plans);
         if (!plans) return;
-        const wallet = typeof bag.receiving_wallet === "string" && bag.receiving_wallet !== ""
-          ? bag.receiving_wallet
-          : RECEIVING_WALLET;
+        const rawWallet = typeof bag.receiving_wallet === "string" ? bag.receiving_wallet : "";
+        const wallet = /^0x[a-fA-F0-9]{40}$/.test(rawWallet) ? rawWallet : "";
         setCatalog({
           plans,
           founderActive: Boolean(bag.founder_active),

@@ -21,9 +21,12 @@ foreach ($rows as $row) {
         'sort_order' => (int) $row['sort_order'],
     ];
 }
-$wallet = tradyn_setting($pdo, 'receiving_wallet');
-if ($wallet === '') {
-    $wallet = 'SUA_CARTEIRA';
+$wallet = '';
+$fromDb = tradyn_setting($pdo, 'receiving_wallet');
+if (preg_match('/^0x[a-fA-F0-9]{40}$/', $fromDb)) {
+    $wallet = $fromDb;
+} elseif (defined('TRADYN_RECEIVER') && is_string(TRADYN_RECEIVER) && preg_match('/^0x[a-fA-F0-9]{40}$/', TRADYN_RECEIVER)) {
+    $wallet = TRADYN_RECEIVER;
 }
 
 tradyn_ok([

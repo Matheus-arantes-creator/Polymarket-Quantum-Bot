@@ -29,3 +29,26 @@ define('POLYGONSCAN_BASE', 'https://polygonscan.com');
 define('PRIVY_APP_ID', 'TROQUE_APP_ID');
 define('PRIVY_VERIFICATION_KEY', "-----BEGIN PUBLIC KEY-----\nTROQUE_ESTA_CHAVE_COM_A_CHAVE_ES256_DO_PAINEL_PRIVY\n-----END PUBLIC KEY-----\n");
 define('ENGINE_SHARED_SECRET', 'troque-este-segredo-do-motor');
+
+// Carteira que recebe o USDC da licenca. O site le este valor pela API, nao de um texto fixo.
+define('TRADYN_RECEIVER', '0x0000000000000000000000000000000000000000');
+
+// Dois RPCs da Polygon. Se o primeiro cair, o PHP usa o segundo.
+define('POLYGON_RPC_PRIMARY', 'https://polygon-rpc.com');
+define('POLYGON_RPC_BACKUP', 'https://polygon-bor-rpc.publicnode.com');
+
+// USDC nativo da Circle na Polygon. USDC.e nao ativa sozinho: vai para analise.
+// https://developers.circle.com/stablecoins/usdc-contract-addresses
+define('USDC_POLYGON', '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359');
+define('USDC_E_POLYGON', '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174');
+
+// SMTP da Hostinger. Senha somente no config.php real, nunca neste exemplo.
+define('SMTP_HOST', '');
+define('SMTP_PORT', '465');
+define('SMTP_USER', '');
+define('SMTP_PASS', '');
+define('SMTP_FROM', '');
+define('MAIL_TO_ADMIN', '');
+
+// Segredo do cron HTTP. Vazio: o cron so roda pela linha de comando.
+define('CRON_SECRET', '');

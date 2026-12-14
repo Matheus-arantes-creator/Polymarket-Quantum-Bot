@@ -187,6 +187,17 @@ export const es: Msg = {
     errRate: "Demasiados intentos ahora. Espera unos minutos.",
     errServer: "No se pudo registrar ahora. Usa el DM si hace falta.",
     errPlan: "Plan no disponible.",
+    payUsdc: "Pagar con USDC",
+    payCard: "Pagar con tarjeta, Apple Pay o Google Pay",
+    confirming: "Confirmando el pago",
+    active: "Plan activo",
+    review: "Recibimos tu transacción. Está en revisión y se resuelve en hasta 24 h. Soporte por DM en X @matheus_no_x",
+    partner: "La compra de USDC la hace el socio de Privy (por ejemplo MoonPay), que cobra su propia comisión y puede pedir verificación.",
+    offers: "Quiero recibir novedades y promociones",
+    creating: "Reservando el pedido",
+    expired: "El plazo de 30 minutos de este pedido terminó. Ábrelo de nuevo para reservar otro.",
+    waitingBalance: "Esperando el USDC en tu cartera",
+    login: "Entra con Privy para pagar.",
   },
   faq: {
     index: "08",
@@ -237,6 +248,9 @@ export const es: Msg = {
   footer: {
     brand: "Una marca Odysseus",
     x: "@matheus_no_x",
+    news: "Novedades por correo",
+    newsBtn: "Quiero recibir",
+    newsOk: "Te enviamos un correo para confirmar.",
   },
   client: {
     title: "Panel del cliente",

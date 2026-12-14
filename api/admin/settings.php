@@ -28,7 +28,7 @@ tradyn_csrf_check('csrf_admin');
 $body = tradyn_body();
 
 $wallet = trim((string) ($body['receiving_wallet'] ?? ''));
-if ($wallet !== 'SUA_CARTEIRA' && !preg_match('/^0x[a-fA-F0-9]{40}$/', $wallet)) {
+if (!preg_match('/^0x[a-fA-F0-9]{40}$/', $wallet)) {
     tradyn_fail(422, 'invalido');
 }
 $total = (int) ($body['founder_slots_total'] ?? -1);

@@ -30,11 +30,18 @@ export function AdminPage() {
   const [status, setStatus] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
-  const [wallet, setWallet] = useState("SUA_CARTEIRA");
+  const [wallet, setWallet] = useState("");
   const [total, setTotal] = useState("20");
   const [left, setLeft] = useState("20");
   const [active, setActive] = useState(true);
   const [plans, setPlans] = useState<PlanEdit[]>([]);
+  const [payRows, setPayRows] = useState<{ id: number; plan_id: string; price_usdc: string; status: string; tx_url: string; email: string | null }[]>([]);
+  const [list, setList] = useState<{ email: string; language: string; origin: string; status: string; consent: number }[]>([]);
+  const [listTotal, setListTotal] = useState(0);
+  const [listFilter, setListFilter] = useState("");
+  const [campSubject, setCampSubject] = useState("");
+  const [campBody, setCampBody] = useState("");
+  const [campLang, setCampLang] = useState("pt");
 
   async function load(nextStatus = status, token = csrf) {
     const query = nextStatus ? `?status=${encodeURIComponent(nextStatus)}` : "";
@@ -55,6 +62,8 @@ export function AdminPage() {
         setCsrf(data.csrf);
         await load("", data.csrf);
         await loadSettings();
+        await loadPay(data.csrf);
+        await loadList("", data.csrf);
       })
       .catch(() => {
         /* sem sessão */
@@ -63,6 +72,26 @@ export function AdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function loadPay(token = csrf) {
+    const response = await fetch("/api/admin/orders.php", { credentials: "include" });
+    if (!response.ok) return;
+    const data = (await response.json()) as { orders: { id: number; plan_id: string; price_usdc: string; status: string; tx_url: string; email: string | null }[]; csrf?: string };
+    setPayRows(data.orders);
+    if (data.csrf) setCsrf(data.csrf);
+    void token;
+  }
+
+  async function loadList(status = listFilter, token = csrf) {
+    const query = status ? `?status=${encodeURIComponent(status)}` : "";
+    const response = await fetch(`/api/admin/mail.php${query}`, { credentials: "include" });
+    if (!response.ok) return;
+    const data = (await response.json()) as { total: number; subscribers: { email: string; language: string; origin: string; status: string; consent: number }[]; csrf?: string };
+    setList(data.subscribers);
+    setListTotal(data.total);
+    if (data.csrf) setCsrf(data.csrf);
+    void token;
+  }
+
   async function loadSettings() {
     const response = await fetch("/api/admin/settings.php", { credentials: "include" });
     if (!response.ok) return;
@@ -70,7 +99,7 @@ export function AdminPage() {
       settings: Record<string, string>;
       plans: { id: string; price_full: string; price_founder: string | null }[];
     };
-    setWallet(data.settings.receiving_wallet ?? "SUA_CARTEIRA");
+    setWallet(data.settings.receiving_wallet ?? "");
     setTotal(data.settings.founder_slots_total ?? "20");
     setLeft(data.settings.founder_slots_left ?? "20");
     setActive(data.settings.founder_active === "1");
@@ -102,6 +131,8 @@ export function AdminPage() {
     setPassword("");
     await load("", data.csrf);
     await loadSettings();
+    await loadPay(data.csrf);
+    await loadList("", data.csrf);
   }
 
   async function post(url: string, body: unknown) {
@@ -204,6 +235,60 @@ export function AdminPage() {
                 ) : null}
               </article>
             ))}
+            <section className="stack">
+              <h2>Pagamentos</h2>
+              {payRows.map((row) => (
+                <article className="card" key={`pay-${row.id}`}>
+                  <h3>#{row.id} {row.plan_id} · {row.status}</h3>
+                  <p>{row.price_usdc} USDC · {row.email ?? "sem e-mail"}</p>
+                  {row.tx_url ? <p><a href={row.tx_url}>Polygonscan</a></p> : null}
+                  {row.status === "analise" || row.status === "pendente" ? (
+                    <div className="hero-actions">
+                      <button className="btn" type="button" onClick={() => { void post("/api/admin/orders.php", { id: row.id, mode: "ativar" }).then(() => loadPay()); }}>Ativar</button>
+                      <button className="ghost" type="button" onClick={() => { void post("/api/admin/orders.php", { id: row.id, mode: "ativar", plan_id: "7d" }).then(() => loadPay()); }}>Ativar como 7d</button>
+                      <button className="ghost" type="button" onClick={() => { void post("/api/admin/orders.php", { id: row.id, mode: "reembolso" }).then(() => loadPay()); }}>Marcar para reembolso</button>
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+            </section>
+            <section className="stack">
+              <h2>Lista</h2>
+              <p>{listTotal} inscritos</p>
+              <div className="filters">
+                {["", "ativo", "pendente", "descadastrado"].map((item) => (
+                  <button key={item || "todos"} className={listFilter === item ? "ghost on" : "ghost"} type="button" onClick={() => { setListFilter(item); void loadList(item); }}>
+                    {item || "todos"}
+                  </button>
+                ))}
+                <a className="ghost" href="/api/admin/mail.php" onClick={(event) => { event.preventDefault(); void fetch("/api/admin/mail.php", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: JSON.stringify({ action: "csv" }) }).then((response) => response.blob()).then((blob) => {
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = "lista.csv";
+                  link.click();
+                  URL.revokeObjectURL(url);
+                }); }}>CSV</a>
+              </div>
+              {list.map((person) => (
+                <p key={person.email}>{person.email} · {person.language} · {person.origin} · {person.status}</p>
+              ))}
+              <form className="stack" onSubmit={(event) => {
+                event.preventDefault();
+                void post("/api/admin/mail.php", { subject: campSubject, body: campBody, language: campLang, test_only: true }).then(() => loadList());
+              }}>
+                <h3>Campanha</h3>
+                <input value={campSubject} onChange={(event) => setCampSubject(event.target.value)} placeholder="assunto" required />
+                <textarea value={campBody} onChange={(event) => setCampBody(event.target.value)} placeholder="texto" required />
+                <select value={campLang} onChange={(event) => setCampLang(event.target.value)}>
+                  <option value="pt">pt</option>
+                  <option value="es">es</option>
+                  <option value="en">en</option>
+                </select>
+                <button className="ghost" type="submit">Enviar teste para o admin</button>
+                <button className="btn" type="button" onClick={() => { void post("/api/admin/mail.php", { subject: campSubject, body: campBody, language: campLang, test_only: false }); }}>Enviar para a lista</button>
+              </form>
+            </section>
             <form className="stack" onSubmit={saveSettings}>
               <h2>Preços e vagas</h2>
               <label>

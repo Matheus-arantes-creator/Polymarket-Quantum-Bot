@@ -161,13 +161,24 @@ export interface Msg {
     errRate: string;
     errServer: string;
     errPlan: string;
+    payUsdc: string;
+    payCard: string;
+    confirming: string;
+    active: string;
+    review: string;
+    partner: string;
+    offers: string;
+    creating: string;
+    expired: string;
+    waitingBalance: string;
+    login: string;
   };
   faq: {
     index: string;
     title: string;
     items: readonly [Qa, Qa, Qa, Qa, Qa, Qa, Qa, Qa, Qa, Qa];
   };
-  footer: { brand: string; x: string };
+  footer: { brand: string; x: string; news: string; newsBtn: string; newsOk: string };
   client: {
     title: string;
     lead: string;
