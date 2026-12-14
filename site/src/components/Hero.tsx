@@ -1,8 +1,4 @@
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
-import type { EngineResult } from "../engine";
-import { engineGet } from "../engine";
-import { money } from "../format";
 import { useI18n } from "../i18n";
 import { PRIVY_ENABLED } from "../privy";
 import { navigate } from "../router";
@@ -11,13 +7,6 @@ import { useBuy } from "./BuyModal";
 export function Hero() {
   const { t } = useI18n();
   const { openBuy } = useBuy();
-  const [engine, setEngine] = useState<EngineResult | null>(null);
-
-  useEffect(() => {
-    engineGet(null).then(setEngine).catch(() => {
-      setEngine({ ok: false, disconnected: true, attemptedAt: new Date().toISOString() });
-    });
-  }, []);
 
   function handleStart() {
     if (!PRIVY_ENABLED) return;
@@ -73,52 +62,8 @@ export function Hero() {
             y: { duration: 7, repeat: Infinity, ease: "easeInOut" },
           }}
         />
-        <PnlBlock engine={engine} />
+        <p className="paper-seal">{t.paperSeal}</p>
       </div>
     </section>
-  );
-}
-
-function PnlBlock({ engine }: { engine: EngineResult | null }) {
-  const { t, lang } = useI18n();
-
-  if (engine === null) return null;
-
-  if (!engine.ok) {
-    return (
-      <div className="pnl-block pnl-disconnected">
-        <p>{t.hero.pnlDisconnected}</p>
-        <p className="meta-line">{engine.attemptedAt}</p>
-      </div>
-    );
-  }
-
-  const { pnl, illustrative } = engine.data;
-
-  return (
-    <div className={`pnl-block${illustrative ? " pnl-illustrative" : ""}`}>
-      {illustrative ? (
-        <p className="illustrative-banner" aria-label={t.hero.pnlIllustrative}>
-          {t.hero.pnlIllustrative}
-        </p>
-      ) : null}
-      <p className="pnl-label">{t.hero.pnlLabel}</p>
-      <div className="pnl-row">
-        <span>{t.hero.pnlRealized}</span>
-        <strong className={pnl.realized >= 0 ? "pos" : "neg"}>
-          {money(pnl.realized, lang)}
-        </strong>
-      </div>
-      <div className="pnl-row">
-        <span>{t.hero.pnlOpen}</span>
-        <strong className={pnl.open >= 0 ? "pos" : "neg"}>
-          {money(pnl.open, lang)}
-        </strong>
-      </div>
-      <p className="pnl-since">
-        {t.hero.pnlSince}: {pnl.since.slice(0, 10)}
-      </p>
-      <p className="meta-line warn">{t.hero.pnlWarning}</p>
-    </div>
   );
 }

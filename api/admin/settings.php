@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/_bootstrap.php';
-tradyn_boot(true);
+tradyn_boot(true, 'admin');
 
 if (empty($_SESSION['admin'])) {
     tradyn_fail(401, 'login');

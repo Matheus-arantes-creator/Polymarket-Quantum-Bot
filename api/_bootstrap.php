@@ -20,16 +20,50 @@ function tradyn_ok(array $data, int $code = 200): never
     exit;
 }
 
+function tradyn_http_host(): string
+{
+    $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $bare = preg_replace('/:\d+$/', '', $host);
+    return is_string($bare) ? $bare : '';
+}
+
+function tradyn_host_is_admin(): bool
+{
+    $host = tradyn_http_host();
+    if ($host === '' || $host === 'localhost' || $host === '127.0.0.1') {
+        return true;
+    }
+    return $host === 'central-tdn.odysseusia.com';
+}
+
 function tradyn_config_path(): string
 {
     $fromEnv = getenv('TRADYN_CONFIG');
     if (is_string($fromEnv) && $fromEnv !== '') {
         return $fromEnv;
     }
-    return dirname(__DIR__, 2) . '/tradyn-config/config.php';
+    $candidates = [];
+    $home = getenv('HOME');
+    if (is_string($home) && $home !== '') {
+        $candidates[] = rtrim(str_replace('\\', '/', $home), '/') . '/tradyn-config/config.php';
+    }
+    $doc = str_replace('\\', '/', (string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    if ($doc !== '') {
+        $domainRoot = preg_replace('#/public_html(/.*)?$#', '', $doc);
+        if (is_string($domainRoot) && $domainRoot !== '' && $domainRoot !== $doc) {
+            $candidates[] = $domainRoot . '/tradyn-config/config.php';
+        }
+    }
+    $candidates[] = dirname(__DIR__, 2) . '/tradyn-config/config.php';
+    foreach ($candidates as $path) {
+        if (is_file($path)) {
+            return $path;
+        }
+    }
+    return $candidates[0];
 }
 
-function tradyn_boot(bool $session): void
+function tradyn_boot(bool $session, string $area = 'site'): void
 {
     ini_set('display_errors', '0');
     set_exception_handler(static function (): void {
@@ -49,6 +83,7 @@ function tradyn_boot(bool $session): void
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
     $allowed = [
         'https://tradyn.odysseusia.com',
+        'https://central-tdn.odysseusia.com',
         'http://localhost:5173',
         'http://127.0.0.1:5173',
         'http://localhost:4173',
@@ -80,16 +115,25 @@ function tradyn_boot(bool $session): void
         }
     }
 
+    $host = tradyn_http_host();
+    $central = $host === 'central-tdn.odysseusia.com';
+    if ($area === 'admin' && !tradyn_host_is_admin()) {
+        tradyn_fail(404, 'ausente');
+    }
+    if ($central && $area !== 'admin') {
+        tradyn_fail(404, 'ausente');
+    }
+
     if ($session) {
         $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
             || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-        session_name('TRADYN');
+        session_name($central ? 'TRADYN_CENTRAL' : 'TRADYN');
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
-            'secure' => $https,
+            'secure' => $central ? true : $https,
             'httponly' => true,
-            'samesite' => 'Lax',
+            'samesite' => $central ? 'Strict' : 'Lax',
         ]);
         session_start();
     }

@@ -54,7 +54,7 @@ foreach ($templates as $template) {
 }
 mail_check($brandOk, 'cada e-mail tem marca e aviso de risco');
 mail_check($profitOk, 'nenhum e-mail promete lucro');
-mail_check(str_contains(tradyn_mail_render('review', 'pt', [])['text'], 'Recebemos sua transação, ela está em análise e será resolvida em até 24h. Suporte por DM no X @matheus_no_x'), 'texto de analise');
+mail_check(str_contains(tradyn_mail_render('review', 'pt', [])['text'], 'Recebemos sua transação, ela está em análise e será resolvida em até 24h. Suporte: tradyn@odysseusia.com'), 'texto de analise');
 
 $pdo = tradyn_test_pdo();
 $t0 = new DateTimeImmutable('2026-06-01 12:00:00', new DateTimeZone('UTC'));

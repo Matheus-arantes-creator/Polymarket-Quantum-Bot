@@ -2,9 +2,10 @@ import type { Msg } from "./types";
 
 export const en: Msg = {
   skip: "Skip to content",
+  paperSeal: "modo paper",
   metaTitle: "Odysseus Tradyn",
   metaDescription:
-    "Your robots on Polymarket running 24h, nothing to install. Sign in with Privy, the server trades. Revoke anytime.",
+    "Robots on Polymarket in paper mode, nothing to install. Sign in with Privy. Revoke anytime.",
   nav: {
     markets: "Live markets",
     bots: "Robots",
@@ -18,9 +19,9 @@ export const en: Msg = {
   },
   hero: {
     kicker: "Odysseus Tradyn",
-    title: "Your robots on Polymarket running 24h, nothing to install",
+    title: "Your robots on Polymarket, in paper mode, nothing to install",
     subtitle:
-      "Sign in with Privy, pay in USDC on Polygon, and authorize the server to trade. Nothing to install, nothing to maintain.",
+      "Sign in with Privy, pay in USDC on Polygon, and watch the panel in paper mode. Nothing to install, nothing to maintain.",
     ctaStart: "Start for US$ 9.99",
     ctaBots: "See all 10 robots",
     pnlLabel: "Paper P&L",
@@ -48,6 +49,10 @@ export const en: Msg = {
     loading: "Loading markets",
     empty: "No BTC, ETH or SOL market in this read.",
     sample: "Sample",
+    yes: "YES",
+    no: "NO",
+    volume: "Volume",
+    delta: "Change",
     windows: { "5m": "5 min", "15m": "15 min", "1h": "1 hour" },
   },
   pain: {
@@ -95,7 +100,7 @@ export const en: Msg = {
       "Privy. The server can only trade on Polymarket. No withdrawal access. Revoke anytime.",
     manualSecurity: "You control everything, but you must be present.",
     telegramSecurity: "Your private key lives on a third-party server. Risk of total loss.",
-    tradyn24h: "Yes, the server never sleeps.",
+    tradyn24h: "The panel stays in paper mode.",
     manual24h: "No, you must be awake.",
     telegram24h: "Depends on the bot.",
     tradynPrice: "from US$ 9.99",
@@ -124,8 +129,8 @@ export const en: Msg = {
         body: "In the client panel, authorize the server to trade on Polymarket. The authorization is restricted: no withdrawals.",
       },
       {
-        title: "Turn robots on in paper and switch to live when you want",
-        body: "Start in paper mode. When you are ready, switch to live, on your account and at your own risk.",
+        title: "Keep the robots in paper mode",
+        body: "The panel shows paper mode. No live order goes out while the engine is in paper.",
       },
     ],
     cta: "Start now",
@@ -180,18 +185,18 @@ export const en: Msg = {
     send: "Submit",
     sending: "Sending",
     success: "Received. Status pending. Activation within 24 h after a Polygonscan check.",
-    reserve: "If you prefer, send the hash by DM to",
+    reserve: "If you prefer, send the hash to tradyn@odysseusia.com",
     close: "Close",
     errInvalid: "Check the wallet, hash, and X handle.",
     errDup: "That hash is already registered.",
     errRate: "Too many attempts right now. Wait a few minutes.",
-    errServer: "Could not register just now. Use the DM if you need to.",
+    errServer: "Could not register just now. Email tradyn@odysseusia.com if you need to.",
     errPlan: "Plan unavailable.",
     payUsdc: "Pay with USDC",
     payCard: "Pay with card, Apple Pay or Google Pay",
     confirming: "Confirming payment",
     active: "Plan active",
-    review: "We received your transaction. It is under review and will be resolved within 24 h. Support by DM on X @matheus_no_x",
+    review: "We received your transaction. It is under review and will be resolved within 24 h. Support: tradyn@odysseusia.com",
     partner: "The USDC purchase is handled by Privy's partner (for example MoonPay), which charges its own fee and may ask for verification.",
     offers: "I want news and promotions",
     creating: "Reserving the order",
@@ -213,7 +218,7 @@ export const en: Msg = {
       },
       {
         q: "What is paper?",
-        a: "A practice mode, with no live order. Paper figures do not guarantee any result in live mode.",
+        a: "A practice mode, with no live order. While the engine is in paper, no live order goes out.",
       },
       {
         q: "What does the 1-day plan include?",
@@ -229,7 +234,7 @@ export const en: Msg = {
       },
       {
         q: "How do I reach support?",
-        a: "By DM on X to @matheus_no_x. Bring the transaction hash.",
+        a: "By email to tradyn@odysseusia.com. Bring the transaction hash.",
       },
       {
         q: "How long does activation take?",
@@ -247,7 +252,7 @@ export const en: Msg = {
   },
   footer: {
     brand: "An Odysseus brand",
-    x: "@matheus_no_x",
+    x: "tradyn@odysseusia.com",
     news: "Email updates",
     newsBtn: "Send me updates",
     newsOk: "We sent an email so you can confirm.",
@@ -306,6 +311,10 @@ export const en: Msg = {
     activityTitle: "Activity",
     stopAll: "Stop all",
     disconnected: "Engine disconnected",
+    watching: "Watching",
+    book: "Book",
+    decisions: "Paper log",
+    noDecision: "No paper decision yet",
     copy: "Copy",
     copied: "Copied",
   },

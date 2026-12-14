@@ -35,7 +35,7 @@ export function Footer() {
       {note ? <p>{note}</p> : null}
       <div className="footer-row">
         <a href="https://www.odysseusia.com">{t.footer.brand}</a>
-        <a href="https://x.com/matheus_no_x">{t.footer.x}</a>
+        <a href={`mailto:${t.footer.x}`}>{t.footer.x}</a>
       </div>
       <p className="risk">{t.risk}</p>
     </footer>

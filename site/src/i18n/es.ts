@@ -2,9 +2,10 @@ import type { Msg } from "./types";
 
 export const es: Msg = {
   skip: "Ir al contenido",
+  paperSeal: "modo paper",
   metaTitle: "Odysseus Tradyn",
   metaDescription:
-    "Tus robots en Polymarket corriendo 24h, sin instalar nada. Entras con Privy, el servidor opera. Revocar cuando quieras.",
+    "Robots en Polymarket en modo paper, sin instalar nada. Entras con Privy. Revoca cuando quieras.",
   nav: {
     markets: "Mercados en vivo",
     bots: "Robots",
@@ -18,9 +19,9 @@ export const es: Msg = {
   },
   hero: {
     kicker: "Odysseus Tradyn",
-    title: "Tus robots en Polymarket corriendo 24h, sin instalar nada",
+    title: "Tus robots en Polymarket, en modo paper, sin instalar nada",
     subtitle:
-      "Entras con Privy, pagas en USDC en Polygon y autorizas al servidor a operar. Nada que instalar, nada que mantener.",
+      "Entras con Privy, pagas en USDC en Polygon y miras el panel en modo paper. Nada que instalar, nada que mantener.",
     ctaStart: "Comenzar por US$ 9,99",
     ctaBots: "Ver los 10 robots",
     pnlLabel: "P&L paper",
@@ -48,6 +49,10 @@ export const es: Msg = {
     loading: "Buscando mercados",
     empty: "Ningún mercado de BTC, ETH o SOL en esta lectura.",
     sample: "Ejemplo",
+    yes: "SÍ",
+    no: "NO",
+    volume: "Volumen",
+    delta: "Cambio",
     windows: { "5m": "5 min", "15m": "15 min", "1h": "1 hora" },
   },
   pain: {
@@ -95,7 +100,7 @@ export const es: Msg = {
       "Privy. El servidor solo puede operar en Polymarket. Sin acceso a retiros. Revocas cuando quieres.",
     manualSecurity: "Tú controlas todo, pero necesitas estar presente.",
     telegramSecurity: "La clave privada queda en servidores de terceros. Riesgo de pérdida total.",
-    tradyn24h: "Sí, el servidor nunca duerme.",
+    tradyn24h: "El panel queda en modo paper.",
     manual24h: "No, necesitas estar despierto.",
     telegram24h: "Depende del bot.",
     tradynPrice: "desde US$ 9,99",
@@ -124,8 +129,8 @@ export const es: Msg = {
         body: "En el panel del cliente, autoriza al servidor a operar en Polymarket. La autorización es restringida: sin retiros.",
       },
       {
-        title: "Enciende los robots en paper y pasa a real cuando quieras",
-        body: "Comienza en paper. Cuando quieras, cambia a real, en tu cuenta y bajo tu riesgo.",
+        title: "Deja los robots en modo paper",
+        body: "El panel muestra modo paper. Ninguna orden real sale mientras el motor esté en paper.",
       },
     ],
     cta: "Comenzar ahora",
@@ -180,18 +185,18 @@ export const es: Msg = {
     send: "Enviar",
     sending: "Enviando",
     success: "Recibido. Estado pendiente. Activación en hasta 24 h tras la revisión en Polygonscan.",
-    reserve: "Si prefieres, manda el hash por DM a",
+    reserve: "Si prefieres, manda el hash a tradyn@odysseusia.com",
     close: "Cerrar",
     errInvalid: "Revisa cartera, hash y @ de X.",
     errDup: "Ese hash ya fue registrado.",
     errRate: "Demasiados intentos ahora. Espera unos minutos.",
-    errServer: "No se pudo registrar ahora. Usa el DM si hace falta.",
+    errServer: "No se pudo registrar ahora. Escribe a tradyn@odysseusia.com si hace falta.",
     errPlan: "Plan no disponible.",
     payUsdc: "Pagar con USDC",
     payCard: "Pagar con tarjeta, Apple Pay o Google Pay",
     confirming: "Confirmando el pago",
     active: "Plan activo",
-    review: "Recibimos tu transacción. Está en revisión y se resuelve en hasta 24 h. Soporte por DM en X @matheus_no_x",
+    review: "Recibimos tu transacción. Está en revisión y se resuelve en hasta 24 h. Soporte: tradyn@odysseusia.com",
     partner: "La compra de USDC la hace el socio de Privy (por ejemplo MoonPay), que cobra su propia comisión y puede pedir verificación.",
     offers: "Quiero recibir novedades y promociones",
     creating: "Reservando el pedido",
@@ -213,7 +218,7 @@ export const es: Msg = {
       },
       {
         q: "¿Qué es paper?",
-        a: "Un modo de ensayo, sin orden real. Los números en paper no garantizan ningún resultado en modo real.",
+        a: "Un modo de ensayo, sin orden real. Mientras el motor esté en paper, no sale ninguna orden real.",
       },
       {
         q: "¿Qué incluye el plan de 1 día?",
@@ -229,7 +234,7 @@ export const es: Msg = {
       },
       {
         q: "¿Cómo hablo con soporte?",
-        a: "Por DM en X a @matheus_no_x. Lleva el hash de la transacción.",
+        a: "Por correo a tradyn@odysseusia.com. Lleva el hash de la transacción.",
       },
       {
         q: "¿Cuánto tarda la activación?",
@@ -247,7 +252,7 @@ export const es: Msg = {
   },
   footer: {
     brand: "Una marca Odysseus",
-    x: "@matheus_no_x",
+    x: "tradyn@odysseusia.com",
     news: "Novedades por correo",
     newsBtn: "Quiero recibir",
     newsOk: "Te enviamos un correo para confirmar.",
@@ -306,6 +311,10 @@ export const es: Msg = {
     activityTitle: "Actividad",
     stopAll: "Parar todo",
     disconnected: "Motor desconectado",
+    watching: "Mirando",
+    book: "Libro",
+    decisions: "Registro paper",
+    noDecision: "Sin decisión paper todavía",
     copy: "Copiar",
     copied: "Copiado",
   },

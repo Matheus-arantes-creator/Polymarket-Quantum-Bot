@@ -1,4 +1,5 @@
 import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -11,19 +12,25 @@ function dropLegacyHero(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), dropLegacyHero()],
-  base: "/",
-  build: {
-    outDir: "dist",
-    assetsDir: "assets",
-  },
-  server: {
-    proxy: {
-      "/api": {
-        target: "http://127.0.0.1:8088",
-        changeOrigin: true,
+export default defineConfig(({ mode }) => {
+  const admin = mode === "admin";
+  return {
+    plugins: [react(), ...(admin ? [] : [dropLegacyHero()])],
+    base: "/",
+    build: {
+      outDir: admin ? "dist-admin" : "dist",
+      assetsDir: "assets",
+      rollupOptions: {
+        input: resolve(admin ? "admin.html" : "index.html"),
       },
     },
-  },
+    server: {
+      proxy: {
+        "/api": {
+          target: "http://127.0.0.1:8088",
+          changeOrigin: true,
+        },
+      },
+    },
+  };
 });

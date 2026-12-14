@@ -58,6 +58,7 @@ export function Nav({ subscribe }: { subscribe?: boolean }) {
         ))}
       </nav>
       <div className="nav-tools">
+        <span className="paper-seal">{t.paperSeal}</span>
         <div className="langs" role="group" aria-label="idioma">
           {LANGS.map((code) => (
             <button key={code} type="button" className={code === lang ? "on" : ""} onClick={() => setLang(code)}>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Nav } from "./Nav";
+import QRCode from "qrcode";
+import { Logo } from "./Nav";
 
 interface Row {
   id: number;
@@ -24,6 +25,10 @@ interface PlanEdit {
 
 export function AdminPage() {
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [otpauth, setOtpauth] = useState("");
+  const [qr, setQr] = useState("");
+  const [codes, setCodes] = useState<string[]>([]);
   const [csrf, setCsrf] = useState("");
   const [admin, setAdmin] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
@@ -112,6 +117,24 @@ export function AdminPage() {
     );
   }
 
+  useEffect(() => {
+    if (!otpauth) {
+      setQr("");
+      return;
+    }
+    let stop = false;
+    QRCode.toDataURL(otpauth, { margin: 1, width: 220 })
+      .then((url) => {
+        if (!stop) setQr(url);
+      })
+      .catch(() => {
+        if (!stop) setQr("");
+      });
+    return () => {
+      stop = true;
+    };
+  }, [otpauth]);
+
   async function enter(event: FormEvent) {
     event.preventDefault();
     setError("");
@@ -119,16 +142,36 @@ export function AdminPage() {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ password, code }),
     });
-    const data = (await response.json().catch(() => ({}))) as { ok?: boolean; csrf?: string; error?: string };
+    const data = (await response.json().catch(() => ({}))) as {
+      ok?: boolean;
+      csrf?: string;
+      error?: string;
+      setup?: boolean;
+      otpauth_url?: string;
+      recovery_codes?: string[];
+    };
+    if (data.setup && data.otpauth_url) {
+      setOtpauth(data.otpauth_url);
+      setCodes(data.recovery_codes ?? []);
+      return;
+    }
     if (!response.ok || !data.csrf) {
-      setError(data.error === "bloqueado" ? "Bloqueado por 15 min." : "Senha não confere.");
+      const fail = data.error === "bloqueado"
+        ? "Bloqueado por 15 min."
+        : data.error === "codigo"
+          ? "Código não confere."
+          : "Senha não confere.";
+      setError(fail);
       return;
     }
     setAdmin(true);
     setCsrf(data.csrf);
     setPassword("");
+    setCode("");
+    setOtpauth("");
+    setCodes([]);
     await load("", data.csrf);
     await loadSettings();
     await loadPay(data.csrf);
@@ -168,15 +211,38 @@ export function AdminPage() {
 
   return (
     <>
-      <Nav />
+      <header className="nav">
+        <Logo />
+      </header>
       <main className="page wrap" id="main">
         <h1 className="serif">Admin</h1>
         {!admin ? (
           <form className="stack narrow" onSubmit={enter}>
             <label>
               Senha
-              <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" />
             </label>
+            <label>
+              Código
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+              />
+            </label>
+            {qr ? <img src={qr} alt="" width={220} height={220} /> : null}
+            {otpauth && !qr ? <p className="err">Não foi possível gerar o QR.</p> : null}
+            {codes.length > 0 ? (
+              <div>
+                <p>Guarde estes códigos de recuperação. Eles aparecem uma vez.</p>
+                <ul>
+                  {codes.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {error ? <p className="err">{error}</p> : null}
             <button className="btn" type="submit">
               Entrar

@@ -10,6 +10,7 @@ import type { BotSettings, EnginePayload, EngineResult } from "../engine";
 import { engineGet, enginePostBots, enginePostMode, enginePostStop } from "../engine";
 import { money } from "../format";
 import { useI18n } from "../i18n";
+import { BotWatch } from "./BotWatch";
 import { useBuy } from "./BuyModal";
 
 interface Registration {
@@ -190,35 +191,7 @@ export function PrivyClientInner() {
         </section>
       ) : null}
 
-      {/* 6. Paper P&L */}
-      {engine?.ok ? (
-        <section className="client-section">
-          <h2>{t.client.pnlTitle}</h2>
-          {engine.data.illustrative ? (
-            <p className="illustrative-banner">{t.client.pnlIllustrative}</p>
-          ) : null}
-          <p>
-            {t.client.pnlSince}: {engine.data.pnl.since.slice(0, 10)}
-          </p>
-          <p>
-            {t.client.pnlRealized}: {money(engine.data.pnl.realized, lang)}
-          </p>
-          <p>
-            {t.client.pnlOpen}: {money(engine.data.pnl.open, lang)}
-          </p>
-          <p className="warn">{t.client.pnlWarning}</p>
-          <ul>
-            {engine.data.pnl.by_bot.map((b) => (
-              <li key={b.id}>
-                {b.id}: {t.client.pnlRealized} {money(b.realized, lang)} /{" "}
-                {t.client.pnlOpen} {money(b.open, lang)}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {/* 7. Activity + Stop all */}
+      {/* 6. Activity + Stop all */}
       {engine?.ok ? (
         <section className="client-section">
           <h2>{t.client.activityTitle}</h2>
@@ -376,7 +349,7 @@ function RobotsPanel({
   accessToken: string | null;
   onEngineUpdate: (r: EngineResult) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [saving, setSaving] = useState(false);
   const [localBots, setLocalBots] = useState<BotSettings[] | null>(null);
 
@@ -416,7 +389,8 @@ function RobotsPanel({
         if (!unlocked || !settings) {
           return (
             <div className="bot-panel-row locked" key={bot.id}>
-              <span>{bot.name["pt"]}</span>
+              <span>{bot.name[lang]}</span>
+              <BotWatch botId={bot.id} />
               <span className="meta-line badge">
                 {bot.minPlan === "1d"
                   ? t.client.robotsLockedBy.replace("{plan}", "1d")
@@ -428,7 +402,7 @@ function RobotsPanel({
         return (
           <article className="bot-panel-row" key={bot.id}>
             <div className="bot-panel-top">
-              <strong>{bot.name["pt"]}</strong>
+              <strong>{bot.name[lang] ?? bot.name.pt}</strong>
               <label className="toggle-label">
                 <input
                   type="checkbox"
@@ -439,6 +413,7 @@ function RobotsPanel({
                 {settings.enabled ? "On" : "Off"}
               </label>
             </div>
+            <BotWatch botId={bot.id} />
             <label>
               {t.client.preset}
               <select
@@ -492,6 +467,18 @@ function RobotsPanel({
         );
       })}
       {saving ? <p className="meta-line">{t.client.saving}</p> : null}
+      <div className="paper-log">
+        <h3>{t.client.decisions}</h3>
+        {engine?.ok && engine.data.activity.length > 0 ? (
+          engine.data.activity.slice(-4).map((entry, index) => (
+            <p key={`${entry.at}-${index}`} className="meta-line">
+              {entry.at.slice(0, 19)} {entry.text}
+            </p>
+          ))
+        ) : (
+          <p className="empty-note">{t.client.noDecision}</p>
+        )}
+      </div>
     </div>
   );
 }
@@ -519,27 +506,9 @@ function ModePanel({
 
   return (
     <div>
-      <p>
-        {t.client.modePaper} {engine.mode === "paper" ? "✓" : ""}
-      </p>
-      <p>
-        {t.client.modeReal} {engine.mode === "real" ? "✓" : ""}
-      </p>
+      <p className="paper-seal">{t.paperSeal}</p>
       {engine.mode === "paper" ? (
-        engine.real_available ? (
-          <button
-            className="btn"
-            type="button"
-            disabled={busy}
-            onClick={() => { void switchMode("real"); }}
-          >
-            {t.client.modeReal}
-          </button>
-        ) : (
-          <p className="meta-line">
-            {t.client.modeRealUnavailable}: {engine.real_reason}
-          </p>
-        )
+        <p>{t.client.modePaper}</p>
       ) : (
         <button
           className="ghost"

@@ -12,6 +12,7 @@ export interface Qa {
 
 export interface Msg {
   skip: string;
+  paperSeal: string;
   metaTitle: string;
   metaDescription: string;
   nav: {
@@ -56,6 +57,10 @@ export interface Msg {
     loading: string;
     empty: string;
     sample: string;
+    yes: string;
+    no: string;
+    volume: string;
+    delta: string;
     windows: { "5m": string; "15m": string; "1h": string };
   };
   pain: {
@@ -228,5 +233,9 @@ export interface Msg {
     disconnected: string;
     copy: string;
     copied: string;
+    watching: string;
+    book: string;
+    decisions: string;
+    noDecision: string;
   };
 }

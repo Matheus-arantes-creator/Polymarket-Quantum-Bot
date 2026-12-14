@@ -35,8 +35,17 @@ export interface LiveMarket {
   bestBid: number | null;
   bestAsk: number | null;
   liquidity: number | null;
+  volume: number | null;
+  yesToken: string;
   endDate: string;
   startEpoch: number;
+  href: string;
+}
+
+export interface TapeQuote {
+  id: string;
+  question: string;
+  yes: number | null;
   href: string;
 }
 
@@ -53,6 +62,9 @@ interface GammaMarket {
   bestAsk?: unknown;
   liquidity?: unknown;
   liquidityNum?: unknown;
+  volume?: unknown;
+  volumeNum?: unknown;
+  clobTokenIds?: unknown;
 }
 
 interface GammaEvent {
@@ -60,6 +72,7 @@ interface GammaEvent {
   title?: unknown;
   endDate?: unknown;
   liquidity?: unknown;
+  volume?: unknown;
   markets?: GammaMarket[];
 }
 
@@ -130,6 +143,8 @@ export function parseEvents(payload: unknown): LiveMarket[] {
     if (downAt >= 0) down = prices[downAt] ?? null;
     const endDate = typeof event.endDate === "string" ? event.endDate : "";
     if (!endDate) continue;
+    const tokens = asList(market?.clobTokenIds).map((item) => String(item));
+    const yesAt = upAt >= 0 ? upAt : 0;
     seen.add(slug.toLowerCase());
     out.push({
       slug,
@@ -141,6 +156,8 @@ export function parseEvents(payload: unknown): LiveMarket[] {
       bestBid: asNumber(market?.bestBid),
       bestAsk: asNumber(market?.bestAsk),
       liquidity: asNumber(market?.liquidityNum) ?? asNumber(market?.liquidity) ?? asNumber(event.liquidity),
+      volume: asNumber(market?.volumeNum) ?? asNumber(market?.volume) ?? asNumber(event.volume),
+      yesToken: tokens[yesAt] ?? "",
       endDate,
       startEpoch,
       href: `https://polymarket.com/event/${slug}`,
@@ -161,6 +178,8 @@ function illustrative(nowMs: number): LiveMarket[] {
     bestBid: 0.49,
     bestAsk: 0.51,
     liquidity: 1000,
+    volume: 1000,
+    yesToken: "",
     endDate: new Date(nowMs + seconds * 1000).toISOString(),
     startEpoch: nowSec,
     href: "",
@@ -215,4 +234,35 @@ export async function loadMarkets(
   }
 
   return { source: "illustrative", markets: illustrative(nowMs), fetchedAt: nowMs };
+}
+
+export const TAPE_LIST =
+  "https://gamma-api.polymarket.com/events?active=true&closed=false&order=volume24hr&ascending=false&limit=16";
+
+export function parseTape(payload: unknown): TapeQuote[] {
+  const out: TapeQuote[] = [];
+  for (const event of eventsOf(payload)) {
+    const title = typeof event.title === "string" ? event.title.trim() : "";
+    const slug = typeof event.slug === "string" ? event.slug : "";
+    if (!title || !slug) continue;
+    const market = event.markets?.[0];
+    const names = asList(market?.outcomes).map((item) => String(item).toLowerCase());
+    const prices = asList(market?.outcomePrices).map((item) => asNumber(item));
+    let yesAt = names.findIndex((name) => name === "yes" || name === "up");
+    if (yesAt < 0) yesAt = 0;
+    const question = title.length > 72 ? `${title.slice(0, 69)}...` : title;
+    out.push({
+      id: slug,
+      question,
+      yes: prices[yesAt] ?? null,
+      href: `https://polymarket.com/event/${slug}`,
+    });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+export async function loadTape(fetchFn: typeof fetch): Promise<TapeQuote[]> {
+  const payload = await readJson(fetchFn, TAPE_LIST);
+  return payload ? parseTape(payload) : [];
 }
