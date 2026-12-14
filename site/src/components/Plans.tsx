@@ -1,56 +1,48 @@
-import { GITHUB, WAITLIST } from "../links";
+import { shown, useCatalog } from "../catalog";
+import { fill, money } from "../format";
 import { useI18n } from "../i18n";
-import { ExternalLink } from "./ExternalLink";
-import { Reveal } from "./Reveal";
-import { SectionHeading } from "./SectionHeading";
+import { useBuy } from "./BuyModal";
 
 export function Plans() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const catalog = useCatalog();
+  const { openBuy } = useBuy();
+  const founderLive = catalog.founderActive && catalog.slotsLeft > 0;
+
   return (
-    <section className="section section-alt" id="plans" aria-labelledby="plans-title">
-      <div className="section-inner">
-        <SectionHeading
-          id="plans-title"
-          index={t.plans.index}
-          kicker={t.plans.kicker}
-          title={t.plans.title}
-          lead={t.plans.lead}
-        />
-        <div className="plans">
-          {t.plans.items.map((plan) => (
-            <Reveal key={plan.name}>
-              <article className={plan.cta === "soon" ? "plan plan-soon" : "plan"}>
-                <div className="plan-top">
-                  <h3>{plan.name}</h3>
-                  <span className="badge">{plan.status}</span>
-                </div>
-                <p className="plan-price">
-                  <span>{plan.price}</span>
-                  <small>{plan.period}</small>
-                </p>
-                <ul>
-                  {plan.points.map((point) => (
-                    <li key={point}>{point}</li>
-                  ))}
-                </ul>
-                {plan.cta === "soon" ? (
-                  <span className="btn btn-soon">{plan.ctaLabel}</span>
-                ) : (
-                  <ExternalLink className="btn btn-line" href={plan.cta === "github" ? GITHUB : WAITLIST}>
-                    {plan.ctaLabel}
-                  </ExternalLink>
-                )}
-              </article>
-            </Reveal>
-          ))}
+    <section id="planos">
+      <div className="wrap">
+        <div className="section-head">
+          <span className="index">{t.plans.index}</span>
+          <h2>{t.plans.title}</h2>
+          <p className="lead">{t.plans.lead}</p>
         </div>
-        <Reveal>
-          <aside className="fee">
-            <p className="label">{t.plans.feeLabel}</p>
-            <p className="fee-value">{t.plans.feeValue}</p>
-            <p>{t.plans.fee}</p>
-          </aside>
-        </Reveal>
+        {founderLive ? (
+          <p className="founder-note">{fill(t.plans.founderNote, { n: catalog.slotsTotal })}</p>
+        ) : null}
+        <p className="meta-line">{fill(t.plans.slots, { n: catalog.slotsLeft })}</p>
+        <div className="plans">
+          {catalog.plans.map((plan) => {
+            const price = shown(plan, catalog);
+            const label = plan.days === 1 ? fill(t.plans.day, { n: plan.days }) : fill(t.plans.days, { n: plan.days });
+            return (
+              <article className="plan" key={plan.id}>
+                {plan.badge === "promo" ? <span className="badge teal">{t.plans.promo}</span> : null}
+                {plan.badge === "bestValue" ? <span className="badge">{t.plans.bestValue}</span> : null}
+                <h3>{label}</h3>
+                <p className="amount">
+                  {price.compareAt != null ? <s>{money(price.compareAt, lang)}</s> : null}
+                  {money(price.amount, lang)}
+                </p>
+                <button className="btn block" type="button" onClick={() => openBuy(plan.id)}>
+                  {t.plans.buy}
+                </button>
+              </article>
+            );
+          })}
+        </div>
+        <p className="meta-line">{t.plans.fee}</p>
+        <p className="risk">{t.risk}</p>
       </div>
     </section>
   );

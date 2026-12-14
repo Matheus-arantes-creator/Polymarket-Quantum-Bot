@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-labelledby="title">
+  <title id="title">Odysseus Tradyn</title>
+  <polygon points="269,151 451,151 437,184 283,184" fill="#E9CC8A"/>
+  <polygon points="451,151 528,229 495,243 437,184" fill="#D7B775"/>
+  <polygon points="528,229 528,484 495,470 495,243" fill="#AD813B"/>
+  <polygon points="528,484 451,562 437,529 495,470" fill="#987035"/>
+  <polygon points="451,562 269,562 283,529 437,529" fill="#CDA75C"/>
+  <polygon points="269,562 192,484 225,470 283,529" fill="#E1BF76"/>
+  <polygon points="192,484 192,229 225,243 225,470" fill="#C9A45C"/>
+  <polygon points="192,229 269,151 283,184 225,243" fill="#EDD196"/>
+  <path d="M225 243L225 470L283 529L437 529L495 470L495 243L437 184L283 184Z" fill="#081727"/>
+  <path d="M248 266L248 448L296 500L424 500L472 448L472 266L424 214L296 214Z" fill="none" stroke="#C9A45C" stroke-width="3"/>
+  <line x1="300" y1="310" x2="430" y2="310" stroke="#304254" stroke-width="3"/>
+  <line x1="300" y1="370" x2="430" y2="370" stroke="#304254" stroke-width="3"/>
+  <line x1="300" y1="430" x2="430" y2="430" stroke="#304254" stroke-width="3"/>
+  <line x1="322" y1="398" x2="322" y2="462" stroke="#64DAD2" stroke-width="6"/>
+  <rect x="308" y="422" width="28" height="32" fill="#0A746F"/>
+  <line x1="366" y1="338" x2="366" y2="446" stroke="#64DAD2" stroke-width="6"/>
+  <rect x="352" y="362" width="28" height="58" fill="#35C9C0"/>
+  <line x1="410" y1="274" x2="410" y2="398" stroke="#E9CC8A" stroke-width="6"/>
+  <rect x="396" y="292" width="28" height="70" fill="#64DAD2"/>
+  <polyline points="322,422 366,362 410,292" fill="none" stroke="#F4EBDD" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <polygon points="410,268 438,308 396,300" fill="#35C9C0"/>
+</svg>

@@ -1,61 +1,52 @@
 import { MotionConfig } from "motion/react";
-import { useEffect } from "react";
-import { Difference } from "./components/Difference";
+import { CatalogProvider } from "./catalog";
+import { AdminPage } from "./components/AdminPage";
+import { Bots } from "./components/Bots";
+import { BuyProvider } from "./components/BuyModal";
+import { ClientPage } from "./components/ClientPage";
+import { Faq } from "./components/Faq";
 import { Footer } from "./components/Footer";
 import { Hero } from "./components/Hero";
 import { How } from "./components/How";
+import { Markets } from "./components/Markets";
 import { Nav } from "./components/Nav";
 import { Plans } from "./components/Plans";
-import { Problem } from "./components/Problem";
-import { Roadmap } from "./components/Roadmap";
-import { Ticker } from "./components/Ticker";
-import { Waitlist } from "./components/Waitlist";
-import { I18nProvider, useI18n } from "./i18n";
+import { I18nProvider, useDocumentMeta, useI18n } from "./i18n";
+import { usePath } from "./router";
 
 export function App() {
   return (
     <I18nProvider>
       <MotionConfig reducedMotion="user">
-        <DocumentMeta />
-        <Shell />
+        <CatalogProvider>
+          <BuyProvider>
+            <Shell />
+          </BuyProvider>
+        </CatalogProvider>
       </MotionConfig>
     </I18nProvider>
   );
 }
 
-function DocumentMeta() {
-  const { lang, t } = useI18n();
-  useEffect(() => {
-    document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
-    document.title = t.title;
-    try {
-      localStorage.setItem("tradyn-lang", lang);
-    } catch {
-      /* ignore */
-    }
-  }, [lang, t.title]);
-  return null;
-}
-
 function Shell() {
+  useDocumentMeta();
   const { t } = useI18n();
+  const path = usePath();
+  if (path === "/admin") return <AdminPage />;
+  if (path === "/cliente") return <ClientPage />;
   return (
     <>
       <a className="skip" href="#main">
         {t.skip}
       </a>
-      <div className="topbar">
-        <Nav />
-        <Ticker />
-      </div>
+      <Nav subscribe />
       <main id="main">
         <Hero />
-        <Problem />
+        <Markets />
+        <Bots />
         <How />
-        <Difference />
         <Plans />
-        <Roadmap />
-        <Waitlist />
+        <Faq />
       </main>
       <Footer />
     </>

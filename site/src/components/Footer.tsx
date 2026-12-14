@@ -1,26 +1,16 @@
-import { GITHUB, ODYSSEUS, X } from "../links";
 import { useI18n } from "../i18n";
-import { ExternalLink } from "./ExternalLink";
+import { Logo } from "./Nav";
 
 export function Footer() {
   const { t } = useI18n();
   return (
-    <footer className="footer">
-      <div className="section-inner footer-grid">
-        <ul>
-          <li>{t.footer.advice}</li>
-          <li>{t.footer.profit}</li>
-          <li>{t.footer.geo}</li>
-        </ul>
-        <p className="credit">
-          {t.footer.by}{" "}
-          <ExternalLink href={ODYSSEUS}>{t.footer.brand}</ExternalLink>
-        </p>
-        <p className="footer-links">
-          <ExternalLink href={GITHUB}>GitHub</ExternalLink>
-          <ExternalLink href={X}>@matheus_no_x</ExternalLink>
-        </p>
+    <footer className="footer wrap">
+      <Logo />
+      <div className="footer-row">
+        <a href="https://www.odysseusia.com">{t.footer.brand}</a>
+        <a href="https://x.com/matheus_no_x">{t.footer.x}</a>
       </div>
+      <p className="risk">{t.risk}</p>
     </footer>
   );
 }

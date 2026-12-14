@@ -26,3 +26,7 @@ data/tmp/
 data/grok-shadow.jsonl
 data/grok-guard.jsonl
 data/grok-explanations.jsonl
+api/config.php
+tradyn-config/
+api/cache/*
+!api/cache/.htaccess

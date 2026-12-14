@@ -1,74 +1,111 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import type { Lang } from "../i18n/types";
 import { useI18n } from "../i18n";
-import type { Lang } from "../copy";
+import { navigate } from "../router";
 
-const LINKS = [
-  ["problem", "problem"],
-  ["how", "how"],
-  ["difference", "difference"],
-  ["plans", "plans"],
-  ["roadmap", "roadmap"],
-  ["waitlist", "waitlist"],
-] as const;
+const LANGS: Lang[] = ["pt", "es", "en"];
 
-export function Nav() {
-  const { t, lang, setLang } = useI18n();
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
+export function Logo() {
   return (
-    <nav className="nav" aria-label="Tradyn">
-      <a className="wordmark" href="#top">
-        Tradyn
-      </a>
-      <div id="site-nav" className={open ? "nav-links open" : "nav-links"}>
-        {LINKS.map(([key, href]) => (
-          <a key={key} href={`#${href}`} onClick={() => setOpen(false)}>
-            {t.nav[key]}
-          </a>
-        ))}
-      </div>
-      <div className="nav-tools">
-        <div className="lang" role="group" aria-label={t.langLabel}>
-          {(["en", "pt"] as const).map((code) => (
-            <LangButton key={code} code={code} current={lang} onSelect={setLang} />
-          ))}
-        </div>
-        <button
-          className="menu-button"
-          type="button"
-          aria-expanded={open}
-          aria-controls="site-nav"
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? t.close : t.menu}
-        </button>
-      </div>
-    </nav>
+    <a
+      className="brand"
+      href="/"
+      onClick={(event) => {
+        event.preventDefault();
+        navigate("/");
+      }}
+    >
+      <img src="/brand/logo-simbolo.svg" alt="" width={42} height={42} />
+      <span className="brand-name">
+        <span className="brand-ody">ODYSSEUS</span>
+        <span className="brand-tr">TRADYN</span>
+      </span>
+    </a>
   );
 }
 
-function LangButton({
-  code,
-  current,
-  onSelect,
-}: {
-  code: Lang;
-  current: Lang;
-  onSelect: (lang: Lang) => void;
-}) {
-  const label = code === "en" ? "EN" : "PT";
+export function Nav({ subscribe }: { subscribe?: boolean }) {
+  const { t, lang, setLang } = useI18n();
+  const [open, setOpen] = useState(false);
+  const go = (href: string) => {
+    setOpen(false);
+    navigate(href);
+  };
+  const links = [
+    ["/#mercados", t.nav.markets],
+    ["/#robos", t.nav.bots],
+    ["/#planos", t.nav.plans],
+    ["/#como", t.nav.how],
+    ["/#faq", t.nav.faq],
+    ["/cliente", t.nav.client],
+  ] as const;
+
   return (
-    <button type="button" aria-pressed={current === code} onClick={() => onSelect(code)}>
-      {label}
-    </button>
+    <header className="nav">
+      <Logo />
+      <nav className="nav-links" aria-label="principal">
+        {links.map(([href, label]) => (
+          <a
+            key={href}
+            href={href}
+            onClick={(event) => {
+              event.preventDefault();
+              go(href);
+            }}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+      <div className="nav-tools">
+        <div className="langs" role="group" aria-label="idioma">
+          {LANGS.map((code) => (
+            <button key={code} type="button" className={code === lang ? "on" : ""} onClick={() => setLang(code)}>
+              {code.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        {subscribe ? (
+          <a
+            className="btn"
+            href="/#planos"
+            onClick={(event) => {
+              event.preventDefault();
+              go("/#planos");
+            }}
+          >
+            {t.nav.subscribe}
+          </a>
+        ) : null}
+        <button
+          className="menu-btn"
+          type="button"
+          aria-expanded={open}
+          aria-label={open ? t.nav.close : t.nav.menu}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? "x" : "☰"}
+        </button>
+      </div>
+      <div className={open ? "drawer open" : "drawer"}>
+        {links.map(([href, label]) => (
+          <a
+            key={href}
+            href={href}
+            onClick={(event) => {
+              event.preventDefault();
+              go(href);
+            }}
+          >
+            {label}
+          </a>
+        ))}
+        {subscribe ? (
+          <button className="btn" type="button" onClick={() => go("/#planos")}>
+            {t.nav.subscribe}
+          </button>
+        ) : null}
+      </div>
+    </header>
   );
 }
