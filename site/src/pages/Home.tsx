@@ -59,7 +59,7 @@ function Reveal({ id, band = false, children }: { id?: string; band?: boolean; c
 }
 
 const GITHUB_REPO = "https://github.com/Matheus-arantes-creator/Polymarket-Quantum-Bot";
-const githubOpen: boolean = false;
+const githubOpen: boolean = true;
 const githubHref = githubOpen ? GITHUB_REPO : "";
 
 function elonOf(cards: CardMarket[]): CardMarket | null {
