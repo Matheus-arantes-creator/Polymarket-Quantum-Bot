@@ -41,7 +41,6 @@ export function MarketTape() {
 
   return (
     <div className="tape" aria-label={t.markets.title}>
-      <span className="paper-seal">{t.paperSeal}</span>
       {rows === null ? (
         <span className="skeleton tape-skel" />
       ) : rows.length === 0 ? (

@@ -5,7 +5,7 @@ export const pt: Msg = {
   paperSeal: "modo paper",
   metaTitle: "Odysseus Tradyn",
   metaDescription:
-    "Robôs na Polymarket em modo paper, sem instalar nada. Você entra com Privy. Revogue quando quiser.",
+    "Robôs na Polymarket, sem instalar nada. Você entra, paga em USDC na Polygon e revoga a autorização quando quiser.",
   nav: {
     markets: "Mercados ao vivo",
     bots: "Robôs",
@@ -19,9 +19,9 @@ export const pt: Msg = {
   },
   hero: {
     kicker: "Odysseus Tradyn",
-    title: "Seus robôs na Polymarket, em modo paper, sem instalar nada",
+    title: "Seus robôs na Polymarket, sem instalar nada",
     subtitle:
-      "Você entra com Privy, paga em USDC na Polygon e acompanha o painel em modo paper. Nada para instalar, nada para manter.",
+      "Você entra, paga em USDC na Polygon e acompanha os mercados ao vivo. Nada para instalar, nada para manter.",
     ctaStart: "Começar por US$ 9,99",
     ctaBots: "Ver os 10 robôs",
     pnlLabel: "P&L paper",
@@ -145,8 +145,7 @@ export const pt: Msg = {
       "Revogável: você cancela a autorização no painel quando quiser.",
       "Estratégias no servidor: os robôs rodam na nuvem, não no seu computador.",
     ],
-    policyNote:
-      "A política de autorização restrita ao Polymarket está configurada no Privy. Quando o ID da política estiver preenchido, o botão de autorizar aparece no painel.",
+    policyNote: "",
     cta: "Ver os planos",
   },
   plans: {
@@ -161,7 +160,7 @@ export const pt: Msg = {
     days: "{n} dias",
     perDay: "US$ {n}/dia",
     buy: "Assinar",
-    fee: "Assinantes: 0% de taxa de builder. Quem usa o código aberto do GitHub paga 0,5% por ordem.",
+    fee: "Assinantes não pagam nenhuma taxa extra por ordem.",
     badge1d: "Inclui os 5 primeiros robôs",
     badgeFull: "Inclui todos os 10 robôs",
     cta: "Escolher este plano",
@@ -283,8 +282,7 @@ export const pt: Msg = {
     authFail: "A autorização falhou. Tente novamente.",
     authRevokeFail: "A revogação falhou. Tente novamente.",
     authNoPolicyTitle: "Autorização não disponível",
-    authNoPolicyDesc:
-      "A política Privy não está configurada neste ambiente. O botão de autorizar não é exibido.",
+    authNoPolicyDesc: "",
     robotsTitle: "Robôs",
     robotsLocked: "Bloqueado",
     robotsLockedBy: "Requer plano: {plan}",

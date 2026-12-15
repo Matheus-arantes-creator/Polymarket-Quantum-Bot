@@ -4,8 +4,6 @@ import { navigate } from "../router";
 
 export function Security() {
   const { t } = useI18n();
-  const POLICY_ID = import.meta.env.VITE_PRIVY_POLICY_ID as string | undefined;
-  const policyConfigured = typeof POLICY_ID === "string" && POLICY_ID.length > 0;
 
   return (
     <section id="seguranca">
@@ -28,9 +26,6 @@ export function Security() {
             </motion.li>
           ))}
         </ul>
-        {!policyConfigured ? (
-          <p className="meta-line">{t.security.policyNote}</p>
-        ) : null}
         <div className="section-cta">
           <a
             className="btn"

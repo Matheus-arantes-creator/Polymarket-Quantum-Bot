@@ -25,9 +25,11 @@ interface Props {
   onHash: (hash: string) => void;
   onArmCard: () => void;
   onError: () => void;
+  showUsdc?: boolean;
+  showCard?: boolean;
 }
 
-export function PayActions({ order, lang, payUsdc, payCard, partner, waiting, busy, cardArmed, onHash, onArmCard, onError }: Props) {
+export function PayActions({ order, lang, payUsdc, payCard, partner, waiting, busy, cardArmed, onHash, onArmCard, onError, showUsdc = true, showCard = true }: Props) {
   const { wallets } = useWallets();
   const { depositFunds } = useDepositFunds();
   const sent = useRef(false);
@@ -101,14 +103,18 @@ export function PayActions({ order, lang, payUsdc, payCard, partner, waiting, bu
 
   return (
     <div className="stack">
-      <button className="btn block" type="button" disabled={busy} onClick={() => { void sendUsdc(); }}>
-        {payUsdc}
-      </button>
-      <button className="ghost block" type="button" disabled={busy} onClick={() => { void openCard(); }}>
-        {payCard}
-      </button>
-      <p className="meta-line">{partner}</p>
-      {cardArmed ? <p>{waiting}</p> : null}
+      {showUsdc ? (
+        <button className="btn block" type="button" disabled={busy} onClick={() => { void sendUsdc(); }}>
+          {payUsdc}
+        </button>
+      ) : null}
+      {showCard ? (
+        <button className="ghost block" type="button" disabled={busy} onClick={() => { void openCard(); }}>
+          {payCard}
+        </button>
+      ) : null}
+      {showCard ? <p className="meta-line">{partner}</p> : null}
+      {cardArmed && showCard ? <p>{waiting}</p> : null}
     </div>
   );
 }

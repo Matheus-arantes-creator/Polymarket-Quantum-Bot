@@ -1,10 +1,13 @@
+import { usePrivy } from "@privy-io/react-auth";
+import QRCode from "qrcode";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { shown, useCatalog } from "../catalog";
 import type { PlanId } from "../config/pricing";
-import { money } from "../format";
 import { useI18n } from "../i18n";
+import { usd } from "../live/feed";
 import { PRIVY_ENABLED } from "../privy";
 import { navigate } from "../router";
+import { Activation } from "./Activation";
 import { PayActions } from "./PayActions";
 import { PrivyWalletPicker } from "./PrivyWalletPicker";
 
@@ -71,6 +74,10 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
   const [order, setOrder] = useState<OrderView | null>(null);
   const [cardArmed, setCardArmed] = useState(false);
   const [phase, setPhase] = useState("");
+  const [payTab, setPayTab] = useState<"carteira" | "cartao" | "outra">("carteira");
+  const [qr, setQr] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [txHash, setTxHash] = useState("");
 
   const effectiveFrom = PRIVY_ENABLED
     ? (useExternal ? externalFrom : (embeddedAddress ?? externalFrom))
@@ -94,7 +101,6 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
           setOrder((prev) => prev ? { ...prev, ...data, status: data.status ?? prev.status } : prev);
           if (data.status === "ativo") {
             setPhase("ativo");
-            window.setTimeout(() => navigate("/cliente"), 600);
           } else if (data.status === "analise") {
             setPhase("analise");
           } else if (data.status === "confirmando") {
@@ -102,9 +108,30 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
           }
         })
         .catch(() => undefined);
-    }, 4000);
+    }, 5000);
     return () => window.clearInterval(timer);
   }, [order]);
+
+  const receive = order?.receiving_wallet || catalog.wallet;
+  const receiveOk = WALLET_RE.test(receive);
+
+  useEffect(() => {
+    if (!receiveOk) {
+      setQr("");
+      return;
+    }
+    let stop = false;
+    QRCode.toDataURL(receive, { margin: 1, width: 180 })
+      .then((url) => {
+        if (!stop) setQr(url);
+      })
+      .catch(() => {
+        if (!stop) setQr("");
+      });
+    return () => {
+      stop = true;
+    };
+  }, [receive, receiveOk]);
 
   if (!plan || !price) return null;
 
@@ -148,7 +175,14 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
       });
       const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; order?: OrderView };
       if (!response.ok || !data.order) {
-        setError(data.error === "login" ? t.buy.login : t.buy.errServer);
+        const known: Record<string, string> = {
+          login: "Entre na conta para continuar.",
+          invalido: "Os dados não foram aceitos.",
+          ausente: "Faltou um dado do pedido.",
+          rate: "Muitas tentativas. Espere um pouco.",
+          plano: "Esse plano não está disponível.",
+        };
+        setError(known[data.error ?? ""] ?? t.buy.errServer);
         return;
       }
       setOrder(data.order);
@@ -178,7 +212,6 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
       if (data.order) setOrder(data.order);
       if (data.status === "ativo") {
         setPhase("ativo");
-        window.setTimeout(() => navigate("/cliente"), 600);
       } else if (data.status === "analise" || data.reason === "repetida") {
         setPhase("analise");
       } else {
@@ -191,69 +224,149 @@ function BuyModal({ request, onClose }: { request: Request; onClose: () => void 
     }
   }
 
-  const receive = order?.receiving_wallet || catalog.wallet;
-  const receiveOk = WALLET_RE.test(receive);
+  const amount = usd(Number(order?.price_usdc ?? price.amount));
+  const step = phase === "ativo" ? 2 : order ? 1 : 0;
 
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="buy-title" onClick={(event) => event.stopPropagation()}>
-        <h2 id="buy-title">{t.buy.title}</h2>
-        <p>{t.buy.amount}: {money(Number(order?.price_usdc ?? price.amount), lang)}</p>
-        <p>{t.buy.network}: Polygon</p>
-        {receiveOk ? <p>{t.buy.address}: <strong>{receive}</strong></p> : <p className="warn">{t.buy.missingWallet}</p>}
-        {phase === "ativo" ? <p className="ok">{t.buy.active}</p> : null}
+        <h2 id="buy-title">{plan.days === 1 ? "1 dia" : `${plan.days} dias`} · {amount}</h2>
+        <div className="progress" aria-label="etapas">
+          <span className={step === 0 ? "on" : ""}>Conta</span>
+          <span className={step === 1 ? "on" : ""}>Pagar</span>
+          <span className={step === 2 ? "on" : ""}>Ativar</span>
+        </div>
         {phase === "analise" ? <p className="warn">{t.buy.review}</p> : null}
-        {phase === "confirmando" ? <p>{t.buy.confirming}</p> : null}
+        {phase === "confirmando" ? <p>Aguardando confirmação</p> : null}
         {phase === "expirado" ? <p className="warn">{t.buy.expired}</p> : null}
         {!order ? (
-          <div className="stack">
-            {PRIVY_ENABLED ? (
-              <PrivyWalletPicker
-                setEmbeddedAddress={setEmbeddedAddress}
-                setAccessToken={setAccessToken}
-                useExternal={useExternal}
-                setUseExternal={setUseExternal}
-                externalFrom={externalFrom}
-                setExternalFrom={setExternalFrom}
-                embeddedLabel={t.buy.fromEmbedded}
-                externalLabel={t.buy.fromExternal}
-              />
-            ) : (
+          PRIVY_ENABLED ? (
+            <ContaStep>
+              <div className="stack">
+                <PrivyWalletPicker
+                  setEmbeddedAddress={setEmbeddedAddress}
+                  setAccessToken={setAccessToken}
+                  useExternal={useExternal}
+                  setUseExternal={setUseExternal}
+                  externalFrom={externalFrom}
+                  setExternalFrom={setExternalFrom}
+                  embeddedLabel="Carteira do Tradyn"
+                  externalLabel="Outra carteira"
+                />
+                <label>
+                  <input type="checkbox" checked={offers} onChange={(event) => setOffers(event.target.checked)} /> {t.buy.offers}
+                </label>
+                <div className="hp" aria-hidden="true">
+                  <input name="website" tabIndex={-1} autoComplete="off" value={hp} onChange={(event) => setHp(event.target.value)} />
+                </div>
+                {error ? <p className="err" role="alert">{error}</p> : null}
+                <button className="btn block" type="button" disabled={sending || !receiveOk} onClick={() => { void reserve(); }}>
+                  {sending ? "Criando pedido" : "Continuar para o pagamento"}
+                </button>
+              </div>
+            </ContaStep>
+          ) : (
+            <div className="stack">
+              <p>A entrada da conta ainda não está disponível. Fale com o suporte.</p>
               <label>
                 {t.buy.from}
                 <input value={plainFrom} onChange={(event) => setPlainFrom(event.target.value)} autoComplete="off" placeholder="0x..." />
               </label>
-            )}
-            <label>
-              <input type="checkbox" checked={offers} onChange={(event) => setOffers(event.target.checked)} /> {t.buy.offers}
-            </label>
-            <div className="hp" aria-hidden="true">
-              <input name="website" tabIndex={-1} autoComplete="off" value={hp} onChange={(event) => setHp(event.target.value)} />
+              <div className="hp" aria-hidden="true">
+                <input name="website" tabIndex={-1} autoComplete="off" value={hp} onChange={(event) => setHp(event.target.value)} />
+              </div>
+              {error ? <p className="err" role="alert">{error}</p> : null}
             </div>
+          )
+        ) : null}
+        {order && phase !== "ativo" ? (
+          <div className="stack">
+            <p>Valor exato: <strong>{amount}</strong></p>
+            <p>Rede: Polygon. Moeda: USDC.</p>
+            <p className="warn">Envie só USDC na rede Polygon. Outra rede ou outro token não confirma.</p>
+            {!receiveOk ? <p className="warn">{t.buy.missingWallet}</p> : null}
+            <div className="tabs">
+              <button className={payTab === "carteira" ? "btn" : "ghost"} type="button" onClick={() => setPayTab("carteira")}>Saldo da carteira</button>
+              <button className={payTab === "cartao" ? "btn" : "ghost"} type="button" onClick={() => setPayTab("cartao")}>Cartão</button>
+              <button className={payTab === "outra" ? "btn" : "ghost"} type="button" onClick={() => setPayTab("outra")}>Outra carteira</button>
+            </div>
+            {payTab === "carteira" && PRIVY_ENABLED ? (
+              <PayActions
+                order={order}
+                lang={lang}
+                payUsdc={`Pagar ${amount}`}
+                payCard={t.buy.payCard}
+                partner={t.buy.partner}
+                waiting={t.buy.waitingBalance}
+                busy={sending}
+                cardArmed={false}
+                showCard={false}
+                onHash={(hash) => { void submitHash(hash); }}
+                onArmCard={() => setCardArmed(true)}
+                onError={() => setError(t.buy.errServer)}
+              />
+            ) : null}
+            {payTab === "cartao" && PRIVY_ENABLED ? (
+              <PayActions
+                order={order}
+                lang={lang}
+                payUsdc={t.buy.payUsdc}
+                payCard="Pagar com cartão"
+                partner="O cartão abre o fluxo já ligado na conta. Se a janela não abrir, use outra carteira."
+                waiting={t.buy.waitingBalance}
+                busy={sending}
+                cardArmed={cardArmed}
+                showUsdc={false}
+                onHash={(hash) => { void submitHash(hash); }}
+                onArmCard={() => setCardArmed(true)}
+                onError={() => setError(t.buy.errServer)}
+              />
+            ) : null}
+            {payTab === "outra" && receiveOk ? (
+              <div className="stack">
+                {qr ? <img className="qr" src={qr} alt="QR do endereço de pagamento" width={180} height={180} /> : null}
+                <div className="copyrow">
+                  <code>{receive}</code>
+                  <button className="ghost" type="button" onClick={() => {
+                    void navigator.clipboard.writeText(receive).then(() => setCopied(true)).catch(() => setCopied(false));
+                  }}>Copiar</button>
+                </div>
+                {copied ? <p className="ok">Endereço copiado.</p> : null}
+                <p>Envie exatamente {amount}.</p>
+              </div>
+            ) : null}
             {error ? <p className="err" role="alert">{error}</p> : null}
-            <button className="btn block" type="button" disabled={sending || !receiveOk} onClick={() => { void reserve(); }}>
-              {sending ? t.buy.creating : t.buy.payUsdc}
-            </button>
+            <details>
+              <summary>Já paguei e não confirmou</summary>
+              <label>Hash da transação
+                <input value={txHash} onChange={(event) => setTxHash(event.target.value)} placeholder="0x..." autoComplete="off" />
+              </label>
+              <button className="ghost" type="button" disabled={sending || txHash.length < 10} onClick={() => { void submitHash(txHash); }}>
+                Enviar hash
+              </button>
+            </details>
           </div>
         ) : null}
-        {order && phase !== "ativo" && phase !== "analise" && PRIVY_ENABLED ? (
-          <PayActions
-            order={order}
-            lang={lang}
-            payUsdc={t.buy.payUsdc}
-            payCard={t.buy.payCard}
-            partner={t.buy.partner}
-            waiting={t.buy.waitingBalance}
-            busy={sending}
-            cardArmed={cardArmed}
-            onHash={(hash) => { void submitHash(hash); }}
-            onArmCard={() => setCardArmed(true)}
-            onError={() => setError(t.buy.errServer)}
-          />
+        {phase === "ativo" && PRIVY_ENABLED ? (
+          <Activation onDone={() => { onClose(); navigate("/cliente"); }} />
         ) : null}
-        {order && !PRIVY_ENABLED && phase !== "ativo" ? <p className="warn">{t.buy.login}</p> : null}
-        <button className="ghost" type="button" onClick={onClose}>{t.buy.close}</button>
+        {phase === "ativo" && !PRIVY_ENABLED ? <p className="ok">Pagamento confirmado. Entre no painel para continuar.</p> : null}
+        <button className="ghost" type="button" onClick={onClose}>Fechar</button>
       </div>
     </div>
   );
+}
+
+function ContaStep({ children }: { children: ReactNode }) {
+  const { ready, authenticated, login } = usePrivy();
+  if (!ready) return <p>Carregando a conta...</p>;
+  if (!authenticated) {
+    return (
+      <div className="stack">
+        <p>Entre para continuar neste plano. A tela volta para o pagamento.</p>
+        <button className="btn" type="button" onClick={login}>Entrar</button>
+      </div>
+    );
+  }
+  return <>{children}</>;
 }

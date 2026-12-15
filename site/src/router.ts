@@ -13,12 +13,11 @@ export function usePath(): string {
 export function navigate(to: string): void {
   const url = new URL(to, window.location.origin);
   const next = `${url.pathname}${url.search}${url.hash}`;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   const same = url.pathname === window.location.pathname;
-  if (!same) {
+  if (next !== current) {
     window.history.pushState({}, "", next);
     window.dispatchEvent(new PopStateEvent("popstate"));
-  } else if (url.hash) {
-    window.history.pushState({}, "", next);
   }
   if (url.hash) {
     window.setTimeout(() => {

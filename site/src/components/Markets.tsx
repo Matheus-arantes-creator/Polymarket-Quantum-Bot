@@ -17,7 +17,7 @@ function Spark({ token }: { token: string }) {
       return;
     }
     let stop = false;
-    const url = `https://clob.polymarket.com/prices-history?market=${encodeURIComponent(token)}&interval=1h&fidelity=1`;
+    const url = `/api/historico.php?token=${encodeURIComponent(token)}&intervalo=1h`;
     fetch(url)
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { history?: { p?: number }[] } | null) => {

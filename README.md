@@ -2,6 +2,12 @@
 
 [Português](./README.pt-BR.md)
 
+Odysseus Tradyn is built with Grok and reads X.
+
+Grok is part of the engine. It reads posts and news on X about a market and writes a market brief, with a link on each source. It estimates a separate probability using web search and X search, and the market price is not in that prompt. After the bot has sized an order, Grok can write a short explanation of that order. Grok does not send the order by itself.
+
+The next robots read X. The link to X is the path of the next robots: news, posts, and markets that count posts, like the Elon Musk post market.
+
 Paper-first trading bot for the Polymarket CLOB (v2). It runs several strategies on a short loop, sizes orders with a risk check, and can ask Grok for a separate probability. Real orders stay off until you arm them.
 
 This is not financial advice. The bot does not promise a profit. Most retail trading loses money. Leave `DRY_RUN=true` until you have checked the behavior yourself.

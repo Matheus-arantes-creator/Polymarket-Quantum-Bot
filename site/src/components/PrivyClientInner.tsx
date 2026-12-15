@@ -3,15 +3,16 @@
  * Privy hooks are safe here because PrivyProvider is in the tree.
  */
 import { useLogin, useLogout, usePrivy, useSigners, useWallets } from "@privy-io/react-auth";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BOTS } from "../config/bots";
 import type { PlanId } from "../config/pricing";
-import type { BotSettings, EnginePayload, EngineResult } from "../engine";
-import { engineGet, enginePostBots, enginePostMode, enginePostStop } from "../engine";
-import { money } from "../format";
+import { emptyLedger, ledgerFromCarteira, mergeEngine, unreadLedger, type DeskLedger } from "../desk/ledger";
+import { PROFILE_LIMITS, shortWallet, type DeskPreset } from "../desk/profiles";
+import type { BotSettings, EngineResult } from "../engine";
+import { engineGet, enginePostBots, enginePostRevoke, enginePostStop } from "../engine";
 import { useI18n } from "../i18n";
-import { BotWatch } from "./BotWatch";
 import { useBuy } from "./BuyModal";
+import { ClientDesk, planLabel, type DeskPlan, type DeskView } from "./ClientDesk";
 
 interface Registration {
   id: number;
@@ -27,19 +28,54 @@ interface Registration {
 interface Me {
   email: string | null;
   csrf: string;
+  embedded_wallet?: string | null;
   registrations: Registration[];
 }
 
-export function PrivyClientInner() {
+const KNOWN_PLANS = ["1d", "7d", "30d", "90d"] as const;
+
+function daysLeft(iso: string | null): string | null {
+  if (!iso) return null;
+  const end = new Date(iso).getTime();
+  if (Number.isNaN(end)) return null;
+  const days = Math.ceil((end - Date.now()) / 86400000);
+  if (days < 0) return "encerrado";
+  return days === 1 ? "1 dia" : `${days} dias`;
+}
+
+function isKnownPlan(planId: string): planId is PlanId {
+  return (KNOWN_PLANS as readonly string[]).includes(planId);
+}
+
+export function PrivyClientInner({
+  view,
+  onOpenRobos,
+  robotId,
+  onOpenRobot,
+  onCloseRobot,
+}: {
+  view: DeskView;
+  onOpenRobos: () => void;
+  robotId: string | null;
+  onOpenRobot: (id: string) => void;
+  onCloseRobot: () => void;
+}) {
   const { ready, authenticated, getAccessToken, user } = usePrivy();
   const { login } = useLogin();
   const { logout } = useLogout();
-  const { t, lang } = useI18n();
+  const { wallets } = useWallets();
+  const { removeSigners } = useSigners();
+  const { t } = useI18n();
   const { openBuy } = useBuy();
 
   const [me, setMe] = useState<Me | null>(null);
   const [engine, setEngine] = useState<EngineResult | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [ledger, setLedger] = useState<DeskLedger>(unreadLedger);
+  const told = useRef(false);
 
   useEffect(() => {
     if (!authenticated) return;
@@ -67,165 +103,240 @@ export function PrivyClientInner() {
 
   useEffect(() => {
     if (!accessToken) return;
-    engineGet(accessToken).then(setEngine).catch(() => {
-      setEngine({ ok: false, disconnected: true, attemptedAt: new Date().toISOString() });
-    });
-  }, [accessToken]);
+    let stop = false;
+    let timer = 0;
+    const pull = () => {
+      engineGet(accessToken).then((result) => {
+        if (stop) return;
+        setEngine(result);
+        if (!result.ok) timer = window.setTimeout(pull, 8000);
+      }).catch(() => {
+        if (stop) return;
+        setEngine({ ok: false, disconnected: true, attemptedAt: new Date().toISOString() });
+        timer = window.setTimeout(pull, 8000);
+      });
+    };
+    pull();
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, [accessToken, retry]);
 
-  if (!ready) return <p>...</p>;
+  useEffect(() => {
+    if (!engine || engine.ok || !me?.csrf || told.current) return;
+    told.current = true;
+    void fetch("/api/client/alerta.php", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": me.csrf },
+      body: "{}",
+    }).catch(() => { /* o selo já está na tela */ });
+  }, [engine, me]);
+
+  useEffect(() => {
+    if (!me) return;
+    const wallet = me.embedded_wallet ?? "";
+    if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
+      setLedger(emptyLedger());
+      return;
+    }
+    let stop = false;
+    fetch(`/api/carteira.php?carteira=${encodeURIComponent(wallet)}`, { credentials: "include" })
+      .then((response) => (response.ok ? response.json() : { ok: false }))
+      .then((data: unknown) => {
+        if (!stop) setLedger(ledgerFromCarteira(data));
+      })
+      .catch(() => {
+        if (!stop) setLedger(unreadLedger());
+      });
+    return () => {
+      stop = true;
+    };
+  }, [me]);
+
+  if (!ready) return <p>Lendo a entrada.</p>;
 
   if (!authenticated) {
     return (
-      <div>
+      <div className="desk-empty">
         <p className="lead">{t.client.loginPrompt}</p>
-        <button className="btn" type="button" onClick={login}>
-          {t.nav.subscribe}
-        </button>
+        <button className="btn" type="button" onClick={login}>Entrar</button>
       </div>
     );
   }
 
-  const activeReg = me?.registrations.find(
-    (r) => r.status === "ativo" || r.status === "pendente"
-  ) ?? null;
+  const activeReg = me?.registrations.find((row) => row.status === "ativo")
+    ?? me?.registrations.find((row) => row.status === "pendente")
+    ?? null;
+  const label = planLabel(activeReg?.plan_id);
+  const plan: DeskPlan | null = activeReg && label
+    ? { label, status: t.client.status[activeReg.status], days: daysLeft(activeReg.expires_at) }
+    : null;
+  const rank = activeReg?.plan_id === "1d" ? "1d" : activeReg && label && activeReg.plan_id !== "1d" ? "full" : null;
+  const quorum = import.meta.env.VITE_PRIVY_KEY_QUORUM_ID as string | undefined;
+  const policy = import.meta.env.VITE_PRIVY_POLICY_ID as string | undefined;
+  const policyReady = typeof quorum === "string" && quorum.length > 0 && typeof policy === "string" && policy.length > 0;
+
+  function down() {
+    if (!engine?.ok) setRetry((n) => n + 1);
+  }
+
+  async function writeBots(next: BotSettings[]) {
+    if (!accessToken) {
+      down();
+      return;
+    }
+    setSaving(true);
+    setNotice("");
+    const result = await enginePostBots(accessToken, next);
+    setEngine(result);
+    setSaving(false);
+    if (!result.ok) setRetry((n) => n + 1);
+  }
+
+  function onToggleAll() {
+    if (!engine?.ok || !accessToken || engine.data.illustrative || engine.data.mode !== "real") {
+      down();
+      return;
+    }
+    if (engine.data.bots.some((bot) => bot.enabled)) {
+      setSaving(true);
+      enginePostStop(accessToken).then((result) => {
+        setEngine(result);
+        setSaving(false);
+        if (!result.ok) setRetry((n) => n + 1);
+      }).catch(() => {
+        setSaving(false);
+        setRetry((n) => n + 1);
+      });
+      return;
+    }
+    if (!rank) {
+      setNotice("Escolha um plano para ligar os robôs.");
+      return;
+    }
+    const next = engine.data.bots.map((bot) => {
+      const card = BOTS.find((item) => item.id === bot.id);
+      const unlocked = card ? card.minPlan === "1d" || rank === "full" : false;
+      return unlocked ? { ...bot, enabled: true } : bot;
+    });
+    if (!next.some((bot) => bot.enabled)) {
+      setNotice("O motor não devolveu um robô deste plano.");
+      return;
+    }
+    void writeBots(next);
+  }
+
+  function onToggleBot(id: string, enabled: boolean) {
+    if (!engine?.ok || !accessToken || engine.data.illustrative || engine.data.mode !== "real") {
+      down();
+      return;
+    }
+    const card = BOTS.find((item) => item.id === id);
+    const unlocked = card ? rank === "full" || (rank === "1d" && card.minPlan === "1d") : false;
+    if (!unlocked) {
+      setNotice("Este robô pede um plano que cobre ele.");
+      return;
+    }
+    const current = engine.data.bots.find((bot) => bot.id === id);
+    if (!current) {
+      setNotice("O motor não devolveu o ajuste deste robô.");
+      return;
+    }
+    const next = engine.data.bots.map((bot) => (bot.id === id ? { ...bot, enabled } : bot));
+    void writeBots(next);
+  }
+
+  function onPreset(preset: DeskPreset) {
+    if (!engine?.ok || !accessToken || engine.data.illustrative || engine.data.mode !== "real") {
+      down();
+      return;
+    }
+    const limits = PROFILE_LIMITS[preset];
+    void writeBots(engine.data.bots.map((bot) => ({ ...bot, preset, ...limits })));
+  }
+
+  function onSaveLimits(limits: { stop_daily: number; max_order: number; max_position: number }) {
+    const values = [limits.stop_daily, limits.max_order, limits.max_position];
+    if (values.some((value) => !Number.isFinite(value) || value < 0)) {
+      setNotice("Informe os três limites com número válido. Nada foi gravado.");
+      return;
+    }
+    if (!engine?.ok || !accessToken || engine.data.illustrative || engine.data.mode !== "real") {
+      down();
+      return;
+    }
+    void writeBots(engine.data.bots.map((bot) => ({ ...bot, ...limits })));
+  }
+
+  async function onRevoke() {
+    const embedded = wallets.find((wallet) => wallet.walletClientType === "privy");
+    if (!embedded) return;
+    setSaving(true);
+    setNotice("");
+    try {
+      await removeSigners({ address: embedded.address });
+    } catch {
+      setSaving(false);
+      setNotice("A revogação falhou. Tente novamente.");
+      return;
+    }
+    if (me?.csrf) {
+      await fetch("/api/client/revoke.php", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": me.csrf },
+        body: "{}",
+      }).catch(() => { /* a Privy já revogou */ });
+    }
+    if (accessToken) {
+      const result = await enginePostRevoke(accessToken);
+      setEngine(result);
+      if (!result.ok) setRetry((n) => n + 1);
+    }
+    setNotice("Autorização revogada.");
+    setSaving(false);
+  }
+
+  const shownLedger = mergeEngine(ledger, engine);
 
   return (
-    <div className="stack">
-      <button
-        className="ghost"
-        type="button"
-        onClick={() => {
-          void logout();
-          setMe(null);
-          setEngine(null);
-          setAccessToken(null);
-        }}
-      >
-        {t.client.logout}
-      </button>
-
-      {/* 1. Overview */}
-      <section className="client-section">
-        {me && me.registrations.length === 0 ? <p>{t.client.empty}</p> : null}
-        {me?.registrations.map((row) => (
-          <article className="card" key={row.id}>
-            <h2>
-              {t.client.plan} {row.plan_id}
-            </h2>
-            <p>
-              {t.client.status[row.status]} · {t.client.paid} {money(row.price_paid, lang)}
-            </p>
-            <p>
-              {t.client.start}: {row.starts_at ?? "-"}
-            </p>
-            <p>
-              {t.client.end}: {row.expires_at ?? "-"}
-            </p>
-            <button
-              className="btn"
-              type="button"
-              onClick={() => openBuy(row.plan_id as PlanId, row.from_wallet)}
-            >
-              {t.client.renew}
-            </button>
-          </article>
-        ))}
-      </section>
-
-      {/* 2. Authorization */}
-      <section className="client-section">
-        <h2>{t.client.authTitle}</h2>
-        <AuthPanel accessToken={accessToken} engine={engine} onEngineUpdate={setEngine} />
-      </section>
-
-      {/* 3. Robots */}
-      <section className="client-section">
-        <h2>{t.client.robotsTitle}</h2>
-        <RobotsPanel
-          activeReg={activeReg}
-          engine={engine}
-          accessToken={accessToken}
-          onEngineUpdate={setEngine}
-        />
-      </section>
-
-      {/* 4. Mode */}
-      {engine?.ok ? (
-        <section className="client-section">
-          <h2>{t.client.modeTitle}</h2>
-          <ModePanel
-            engine={engine.data}
-            accessToken={accessToken}
-            onEngineUpdate={setEngine}
-          />
-        </section>
-      ) : null}
-
-      {/* 5. Positions + Orders */}
-      {engine?.ok ? (
-        <section className="client-section">
-          <h2>{t.client.positionsTitle}</h2>
-          {engine.data.positions.length === 0 ? (
-            <p>-</p>
-          ) : (
-            <ul>
-              {engine.data.positions.map((pos) => (
-                <li key={pos.id}>
-                  {pos.market} {pos.side} {pos.size} @ {pos.entry}
-                </li>
-              ))}
-            </ul>
-          )}
-          <h2>{t.client.ordersTitle}</h2>
-          {engine.data.orders.length === 0 ? (
-            <p>-</p>
-          ) : (
-            <ul>
-              {engine.data.orders.map((ord) => (
-                <li key={ord.id}>
-                  {ord.market} {ord.side} {ord.size} @ {ord.price} ({ord.status})
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : null}
-
-      {/* 6. Activity + Stop all */}
-      {engine?.ok ? (
-        <section className="client-section">
-          <h2>{t.client.activityTitle}</h2>
-          {engine.data.activity.map((entry, i) => (
-            <p key={i} className="meta-line">
-              {entry.at.slice(0, 19)} {entry.text}
-            </p>
-          ))}
-          <button
-            className="btn danger"
-            type="button"
-            onClick={() => {
-              if (accessToken) {
-                enginePostStop(accessToken).then(setEngine).catch(() => { /* ignore */ });
-              }
-            }}
-          >
-            {t.client.stopAll}
-          </button>
-        </section>
-      ) : null}
-
-      {/* Disconnected */}
-      {engine && !engine.ok ? (
-        <section className="client-section">
-          <p className="warn">{t.client.disconnected}</p>
-          <p className="meta-line">{engine.attemptedAt}</p>
-        </section>
-      ) : null}
-    </div>
+    <ClientDesk
+      view={view}
+      plan={me == null ? null : plan}
+      rank={me == null ? null : rank}
+      engine={engine}
+      policyReady={policyReady}
+      accountReady={me != null}
+      notice={notice}
+      reconnecting={engine != null && !engine.ok}
+      walletShort={shortWallet(me?.embedded_wallet)}
+      saving={saving}
+      onLogout={() => {
+        void logout();
+        setMe(null);
+        setEngine(null);
+        setAccessToken(null);
+      }}
+      onOpenRobos={onOpenRobos}
+      onToggleAll={onToggleAll}
+      onToggleBot={onToggleBot}
+      onPreset={onPreset}
+      onSaveLimits={onSaveLimits}
+      onRevoke={() => { void onRevoke(); }}
+      onRenew={activeReg && isKnownPlan(activeReg.plan_id)
+        ? () => openBuy(activeReg.plan_id as PlanId, typeof activeReg.from_wallet === "string" ? activeReg.from_wallet : "")
+        : null}
+      auth={<AuthPanel accessToken={accessToken} engine={engine} onEngineUpdate={setEngine} />}
+      ledger={shownLedger}
+      robotId={robotId}
+      onOpenRobot={onOpenRobot}
+      onCloseRobot={onCloseRobot}
+    />
   );
 }
 
-// ---- Authorization panel ----
 function AuthPanel({
   accessToken,
   engine,
@@ -236,7 +347,7 @@ function AuthPanel({
   onEngineUpdate: (r: EngineResult) => void;
 }) {
   const { wallets } = useWallets();
-  const { addSigners, removeSigners } = useSigners();
+  const { addSigners } = useSigners();
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [authErr, setAuthErr] = useState("");
@@ -250,18 +361,11 @@ function AuthPanel({
     POLICY_ID.length > 0;
 
   const embedded = wallets.find((w) => w.walletClientType === "privy");
-  const signerAuthorized = engine?.ok ? engine.data.signer_authorized : false;
+  const signerAuthorized = engine?.ok && engine.data.mode === "real" && !engine.data.illustrative
+    ? engine.data.signer_authorized
+    : false;
 
-  if (!policyReady) {
-    return (
-      <div>
-        <p className="meta-line">
-          <strong>{t.client.authNoPolicyTitle}</strong>
-        </p>
-        <p className="meta-line">{t.client.authNoPolicyDesc}</p>
-      </div>
-    );
-  }
+  if (!policyReady) return null;
 
   async function authorize() {
     if (!embedded) return;
@@ -293,232 +397,15 @@ function AuthPanel({
     }
   }
 
-  async function revoke() {
-    if (!embedded) return;
-    setBusy(true);
-    setAuthErr("");
-    try {
-      await removeSigners({ address: embedded.address });
-      if (accessToken) {
-        const result = await engineGet(accessToken);
-        onEngineUpdate(result);
-      }
-    } catch {
-      setAuthErr(t.client.authRevokeFail);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <div>
       <p>{t.client.authDesc}</p>
-      {!signerAuthorized ? (
-        <button
-          className="btn"
-          type="button"
-          disabled={busy || !embedded}
-          onClick={() => { void authorize(); }}
-        >
+      {signerAuthorized ? <p>Autorização ativa.</p> : (
+        <button className="btn" type="button" disabled={busy || !embedded} onClick={() => { void authorize(); }}>
           {t.client.authBtn}
-        </button>
-      ) : (
-        <button
-          className="ghost"
-          type="button"
-          disabled={busy}
-          onClick={() => { void revoke(); }}
-        >
-          {t.client.authRevokeBtn}
         </button>
       )}
       {authErr ? <p className="err">{authErr}</p> : null}
-    </div>
-  );
-}
-
-// ---- Robots panel ----
-function RobotsPanel({
-  activeReg,
-  engine,
-  accessToken,
-  onEngineUpdate,
-}: {
-  activeReg: Registration | null;
-  engine: EngineResult | null;
-  accessToken: string | null;
-  onEngineUpdate: (r: EngineResult) => void;
-}) {
-  const { t, lang } = useI18n();
-  const [saving, setSaving] = useState(false);
-  const [localBots, setLocalBots] = useState<BotSettings[] | null>(null);
-
-  const engineBots = engine?.ok ? engine.data.bots : null;
-
-  useEffect(() => {
-    if (engineBots) setLocalBots(engineBots);
-  }, [engineBots]);
-
-  const planUnlocked: "1d" | "full" | null = activeReg
-    ? activeReg.plan_id === "1d"
-      ? "1d"
-      : "full"
-    : null;
-
-  function botUnlocked(botMinPlan: "1d" | "full"): boolean {
-    if (!planUnlocked) return false;
-    if (botMinPlan === "1d") return true;
-    return planUnlocked === "full";
-  }
-
-  async function saveBot(updated: BotSettings) {
-    if (!localBots || !accessToken) return;
-    setSaving(true);
-    const next = localBots.map((b) => (b.id === updated.id ? updated : b));
-    setLocalBots(next);
-    const result = await enginePostBots(accessToken, next);
-    onEngineUpdate(result);
-    setSaving(false);
-  }
-
-  return (
-    <div className="bots-panel">
-      {BOTS.map((bot) => {
-        const unlocked = botUnlocked(bot.minPlan);
-        const settings = localBots?.find((b) => b.id === bot.id);
-        if (!unlocked || !settings) {
-          return (
-            <div className="bot-panel-row locked" key={bot.id}>
-              <span>{bot.name[lang]}</span>
-              <BotWatch botId={bot.id} />
-              <span className="meta-line badge">
-                {bot.minPlan === "1d"
-                  ? t.client.robotsLockedBy.replace("{plan}", "1d")
-                  : t.client.robotsLockedBy.replace("{plan}", "7d/30d/90d")}
-              </span>
-            </div>
-          );
-        }
-        return (
-          <article className="bot-panel-row" key={bot.id}>
-            <div className="bot-panel-top">
-              <strong>{bot.name[lang] ?? bot.name.pt}</strong>
-              <label className="toggle-label">
-                <input
-                  type="checkbox"
-                  checked={settings.enabled}
-                  disabled={saving}
-                  onChange={(e) => { void saveBot({ ...settings, enabled: e.target.checked }); }}
-                />
-                {settings.enabled ? "On" : "Off"}
-              </label>
-            </div>
-            <BotWatch botId={bot.id} />
-            <label>
-              {t.client.preset}
-              <select
-                value={settings.preset}
-                disabled={saving}
-                onChange={(e) => {
-                  void saveBot({ ...settings, preset: e.target.value as BotSettings["preset"] });
-                }}
-              >
-                <option value="conservador">{t.client.presetConservador}</option>
-                <option value="moderado">{t.client.presetModerado}</option>
-              </select>
-            </label>
-            <label>
-              {t.client.stopDaily}
-              <input
-                type="number"
-                value={settings.stop_daily}
-                disabled={saving}
-                min={0}
-                onChange={(e) => {
-                  void saveBot({ ...settings, stop_daily: Number(e.target.value) });
-                }}
-              />
-            </label>
-            <label>
-              {t.client.maxOrder}
-              <input
-                type="number"
-                value={settings.max_order}
-                disabled={saving}
-                min={0}
-                onChange={(e) => {
-                  void saveBot({ ...settings, max_order: Number(e.target.value) });
-                }}
-              />
-            </label>
-            <label>
-              {t.client.maxPosition}
-              <input
-                type="number"
-                value={settings.max_position}
-                disabled={saving}
-                min={0}
-                onChange={(e) => {
-                  void saveBot({ ...settings, max_position: Number(e.target.value) });
-                }}
-              />
-            </label>
-          </article>
-        );
-      })}
-      {saving ? <p className="meta-line">{t.client.saving}</p> : null}
-      <div className="paper-log">
-        <h3>{t.client.decisions}</h3>
-        {engine?.ok && engine.data.activity.length > 0 ? (
-          engine.data.activity.slice(-4).map((entry, index) => (
-            <p key={`${entry.at}-${index}`} className="meta-line">
-              {entry.at.slice(0, 19)} {entry.text}
-            </p>
-          ))
-        ) : (
-          <p className="empty-note">{t.client.noDecision}</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ---- Mode panel ----
-function ModePanel({
-  engine,
-  accessToken,
-  onEngineUpdate,
-}: {
-  engine: EnginePayload;
-  accessToken: string | null;
-  onEngineUpdate: (r: EngineResult) => void;
-}) {
-  const { t } = useI18n();
-  const [busy, setBusy] = useState(false);
-
-  async function switchMode(next: "paper" | "real") {
-    if (!accessToken) return;
-    setBusy(true);
-    const result = await enginePostMode(accessToken, next);
-    onEngineUpdate(result);
-    setBusy(false);
-  }
-
-  return (
-    <div>
-      <p className="paper-seal">{t.paperSeal}</p>
-      {engine.mode === "paper" ? (
-        <p>{t.client.modePaper}</p>
-      ) : (
-        <button
-          className="ghost"
-          type="button"
-          disabled={busy}
-          onClick={() => { void switchMode("paper"); }}
-        >
-          {t.client.modePaper}
-        </button>
-      )}
     </div>
   );
 }

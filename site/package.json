@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@privy-io/react-auth": "^3.53.1",
+    "lightweight-charts": "^4.2.3",
     "motion": "^12.23.24",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",

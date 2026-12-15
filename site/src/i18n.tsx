@@ -3,20 +3,12 @@ import { en } from "./i18n/en";
 import { es } from "./i18n/es";
 import { pt } from "./i18n/pt";
 import type { Lang, Msg } from "./i18n/types";
+import { usePath } from "./router";
 
 const copy: Record<Lang, Msg> = { pt, es, en };
 
 export function detectLang(): Lang {
-  try {
-    const saved = localStorage.getItem("tradyn-lang");
-    if (saved === "pt" || saved === "es" || saved === "en") return saved;
-  } catch {
-    /* modo privado */
-  }
-  const nav = typeof navigator !== "undefined" ? navigator.language.toLowerCase() : "en";
-  if (nav.startsWith("pt")) return "pt";
-  if (nav.startsWith("es")) return "es";
-  return "en";
+  return "pt";
 }
 
 export function htmlLang(lang: Lang): string {
@@ -53,10 +45,11 @@ export function useI18n(): I18nValue {
 }
 
 export function useDocumentMeta(): void {
-  const { lang, t } = useI18n();
+  const { t } = useI18n();
+  const path = usePath();
   useEffect(() => {
-    document.documentElement.lang = htmlLang(lang);
-    document.title = t.metaTitle;
+    if (path !== "/cliente") return;
+    document.documentElement.lang = "pt-BR";
     document.querySelector('meta[name="description"]')?.setAttribute("content", t.metaDescription);
-  }, [lang, t.metaDescription, t.metaTitle]);
+  }, [path, t.metaDescription]);
 }

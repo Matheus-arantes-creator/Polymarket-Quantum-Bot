@@ -62,7 +62,6 @@ export function Hero() {
             y: { duration: 7, repeat: Infinity, ease: "easeInOut" },
           }}
         />
-        <p className="paper-seal">{t.paperSeal}</p>
       </div>
     </section>
   );

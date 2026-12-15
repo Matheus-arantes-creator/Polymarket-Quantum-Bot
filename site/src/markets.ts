@@ -166,27 +166,6 @@ export function parseEvents(payload: unknown): LiveMarket[] {
   return out;
 }
 
-function illustrative(nowMs: number): LiveMarket[] {
-  const nowSec = Math.floor(nowMs / 1000);
-  const row = (asset: AssetId, window: WindowId, seconds: number): LiveMarket => ({
-    slug: `ilustrativo-${asset.toLowerCase()}-${window}`,
-    asset,
-    window,
-    title: "",
-    up: 0.5,
-    down: 0.5,
-    bestBid: 0.49,
-    bestAsk: 0.51,
-    liquidity: 1000,
-    volume: 1000,
-    yesToken: "",
-    endDate: new Date(nowMs + seconds * 1000).toISOString(),
-    startEpoch: nowSec,
-    href: "",
-  });
-  return [row("BTC", "5m", 180), row("ETH", "15m", 600), row("SOL", "1h", 2400)];
-}
-
 function sortMarkets(markets: LiveMarket[], nowSec: number): LiveMarket[] {
   return [...markets].sort((a, b) => {
     const aLive = a.startEpoch <= nowSec && new Date(a.endDate).getTime() > nowSec * 1000;
@@ -233,7 +212,7 @@ export async function loadMarkets(
     }
   }
 
-  return { source: "illustrative", markets: illustrative(nowMs), fetchedAt: nowMs };
+  return { source: "cache", markets: [], fetchedAt: nowMs };
 }
 
 export const TAPE_LIST =

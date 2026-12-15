@@ -3,10 +3,10 @@ export type EngineMode = "paper" | "real";
 export interface BotSettings {
   id: string;
   enabled: boolean;
-  preset: "conservador" | "moderado";
-  stop_daily: number;
-  max_order: number;
-  max_position: number;
+  preset: "conservador" | "moderado" | "arrojado";
+  stop_daily: number | null;
+  max_order: number | null;
+  max_position: number | null;
 }
 
 export interface Position {
@@ -15,6 +15,7 @@ export interface Position {
   side: string;
   size: number;
   entry: number;
+  bot?: string;
 }
 
 export interface Order {
@@ -24,6 +25,12 @@ export interface Order {
   size: number;
   price: number;
   status: string;
+  bot?: string;
+  at?: string;
+  created_at?: string;
+  time?: string;
+  url?: string;
+  link?: string;
 }
 
 export interface PnlByBot {
@@ -157,6 +164,26 @@ export async function enginePostMode(
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
       body: JSON.stringify({ mode }),
+    });
+    if (!response.ok) throw new Error("engine");
+    const data = (await response.json()) as EnginePayload;
+    return { ok: true, data };
+  } catch {
+    return { ok: false, disconnected: true, attemptedAt: new Date().toISOString() };
+  }
+}
+
+export async function enginePostRevoke(accessToken: string): Promise<EngineResult> {
+  if (import.meta.env.VITE_ENGINE_MOCK === "1") {
+    return { ok: true, data: mockPayload() };
+  }
+  const base = import.meta.env.VITE_ENGINE_API_URL;
+  if (!base) return { ok: false, disconnected: true, attemptedAt: new Date().toISOString() };
+  try {
+    const response = await fetch(`${base}/v1/revoke`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({}),
     });
     if (!response.ok) throw new Error("engine");
     const data = (await response.json()) as EnginePayload;
